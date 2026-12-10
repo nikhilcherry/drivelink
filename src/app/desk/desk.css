@@ -1,16 +1,9 @@
 /* The hiring desk. Prefixed .dlk- (not .dlw-) because this is a tool, not a
    page of the marketing site — it borrows the design tokens and nothing else.
-
-   The root is fixed and full-viewport on purpose: the app's root layout wraps
-   every route in Nav + Footer + Chatbot, and there is no way to opt a single
-   route out of a root layout in the app router. Covering them is cleaner than
-   hiding them from JS after hydration, which would flash the marketing nav on
-   every load. */
+   Rendered outside the (marketing) route group so no marketing chrome is
+   mounted behind it. */
 .dlk {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  overflow-y: auto;
+  min-height: 100vh;
   background: var(--bg-page);
   color: var(--fg1);
   font-family: var(--font-sans);
@@ -18,7 +11,7 @@
 }
 
 /* ---------------------------------------------------- gate (setup + login) */
-.dlk-gate { min-height: 100%; display: grid; place-items: center; padding: 32px 20px; }
+.dlk-gate { min-height: 100vh; display: grid; place-items: center; padding: 32px 20px; }
 .dlk-gate-card {
   width: 100%; max-width: 400px; padding: 34px;
   background: #fff; border-radius: 20px; border: var(--line-strong);

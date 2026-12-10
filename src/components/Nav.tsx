@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { LogoMark } from './ui/Logo';
+import { ModalOverlay } from './ui/ModalOverlay';
 import { AnnouncementBanner } from './AnnouncementBanner';
 import { hrefFor, isNavPath, pageFromPath, useSiteBase, type Page } from '../lib/nav';
 
@@ -123,26 +124,6 @@ export function Nav() {
     setMobileOpen(false); // eslint-disable-line react-hooks/set-state-in-effect -- resetting derived UI state on prop change
   }, [pathname]);
 
-  // An open drawer covers the page, so the page behind it must not scroll and
-  // Escape must close it — otherwise a keyboard user is trapped behind an
-  // overlay with no way out but Tab.
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMobileOpen(false);
-        toggleRef.current?.focus();
-      }
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [mobileOpen]);
-
   return (
     <>
       <header className="dlw-top-header">
@@ -205,31 +186,51 @@ export function Nav() {
       </nav>
       </header>
 
-      {mobileOpen && (
-        <div className="dlw-nav-drawer" id="dlw-nav-drawer">
-          {tabs.map((t) => (
-            <Link
-              key={t.id}
-              href={siteBase + hrefFor(t.id)}
-              className={'dlw-nav-drawer-tab ' + (current === t.id ? 'is-active' : '')}
-              aria-current={current === t.id ? 'page' : undefined}
-              onClick={() => setMobileOpen(false)}
-            >
-              {t.label}
-            </Link>
-          ))}
-          {/* The CTA pill lives in .dlw-nav-right, which is display:none below
-              768px — without this entry it is unreachable on mobile entirely. */}
+      <ModalOverlay
+        isOpen={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        returnFocusRef={toggleRef}
+        lockScroll
+        id="dlw-nav-drawer"
+        className="dlw-nav-drawer"
+        aria-label="Mobile navigation"
+      >
+        <div className="dlw-nav-drawer-header">
+          <span className="dlw-brand" aria-hidden="true">
+            <LogoMark size={36} className="dlw-brand-mark" />
+            <span className="dlw-brand-wm">DriveLink</span>
+          </span>
+          <button
+            type="button"
+            className="dlw-nav-drawer-close"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={22} />
+          </button>
+        </div>
+        {tabs.map((t) => (
           <Link
-            href={siteBase + hrefFor('hiring')}
-            className={'dlw-nav-drawer-tab is-cta ' + (current === 'hiring' ? 'is-active' : '')}
-            aria-current={current === 'hiring' ? 'page' : undefined}
+            key={t.id}
+            href={siteBase + hrefFor(t.id)}
+            className={'dlw-nav-drawer-tab ' + (current === t.id ? 'is-active' : '')}
+            aria-current={current === t.id ? 'page' : undefined}
             onClick={() => setMobileOpen(false)}
           >
-            Join us
+            {t.label}
           </Link>
-        </div>
-      )}
+        ))}
+        {/* The CTA pill lives in .dlw-nav-right, which is display:none below
+            768px — without this entry it is unreachable on mobile entirely. */}
+        <Link
+          href={siteBase + hrefFor('hiring')}
+          className={'dlw-nav-drawer-tab is-cta ' + (current === 'hiring' ? 'is-active' : '')}
+          aria-current={current === 'hiring' ? 'page' : undefined}
+          onClick={() => setMobileOpen(false)}
+        >
+          Join us
+        </Link>
+      </ModalOverlay>
     </>
   );
 }

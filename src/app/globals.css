@@ -496,10 +496,27 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 
 /* Mobile drawer */
 .dlw-nav-drawer {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 49;
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 60;
   background: rgba(255,255,255,0.97); backdrop-filter: blur(24px);
-  display: flex; flex-direction: column; padding: 110px 24px 40px; gap: 8px;
+  display: flex; flex-direction: column; padding: 20px 24px 40px; gap: 8px;
+  overflow-y: auto;
   animation: dlw-drawer-in 0.2s var(--ease-out);
+}
+.dlw-nav-drawer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.dlw-nav-drawer-close {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px;
+  background: none; border: none; padding: 8px;
+  color: var(--fg2); border-radius: 10px; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.dlw-nav-drawer-close:hover,
+.dlw-nav-drawer-close:focus-visible {
+  background: rgba(15,76,129,0.08);
+  color: var(--drive-blue);
 }
 @keyframes dlw-drawer-in {
   from { opacity: 0; transform: translateY(-8px); }

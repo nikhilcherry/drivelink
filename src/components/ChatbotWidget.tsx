@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Sparkles, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { LogoMark } from './ui/Logo';
+import { useFocusTrap } from './ui/useFocusTrap';
 import { formatMessageHtml } from '../lib/chatFormat';
 
 interface Message {
@@ -56,20 +57,13 @@ export default function ChatbotWidget() {
     }
   };
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 60);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setIsOpen(false);
-      launcherRef.current?.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [isOpen]);
+  useFocusTrap({
+    isOpen,
+    containerRef: panelRef,
+    initialFocusRef: inputRef,
+    returnFocusRef: launcherRef,
+    onClose: () => setIsOpen(false),
+  });
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -249,7 +243,9 @@ export default function ChatbotWidget() {
             transition={{ type: 'spring', stiffness: 350, damping: 25 }}
             className="fixed bottom-24 right-6 w-96 max-w-[calc(100vw-2rem)] h-[560px] max-h-[85vh] z-50 rounded-2xl flex flex-col overflow-hidden border border-zinc-200/90 shadow-2xl bg-white text-zinc-800"
             role="dialog"
+            aria-modal="true"
             aria-labelledby="dlw-chat-title"
+            tabIndex={-1}
             ref={panelRef}
           >
             {/* Header */}
@@ -273,10 +269,8 @@ export default function ChatbotWidget() {
                 </div>
               </div>
               <button
-                onClick={() => {
-                  setIsOpen(false);
-                  launcherRef.current?.focus();
-                }}
+                type="button"
+                onClick={() => setIsOpen(false)}
                 className="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-400 hover:text-zinc-700 transition-colors cursor-pointer"
                 aria-label="Close chat"
               >
