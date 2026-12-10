@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DESK_ENDPOINT } from '../../lib/supabase';
+import { FormField } from '../../components/ui/FormField';
+import { handoffFocus } from '../../lib/focusManagement';
 import './desk.css';
 
 /**
@@ -96,6 +98,16 @@ export function DeskClient() {
   const [error, setError] = useState('');
   const [showPw, setShowPw] = useState(false);
 
+  const listRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const cancelFocusRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cancelFocusRef.current?.();
+    };
+  }, []);
+
   const enter = useCallback((t: string, list: Application[]) => {
     writeToken(t);
     setToken(t);
@@ -157,11 +169,6 @@ export function DeskClient() {
     setApps((prev) => prev.map((a) => (a.id === next.id ? next : a)));
   }, []);
 
-  const dropLocal = useCallback((id: string) => {
-    setApps((prev) => prev.filter((a) => a.id !== id));
-    setSelectedId((cur) => (cur === id ? null : cur));
-  }, []);
-
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: apps.length };
     for (const s of STATUSES) c[s] = 0;
@@ -182,6 +189,25 @@ export function DeskClient() {
       );
     });
   }, [apps, filter, query]);
+
+  const dropLocal = useCallback(
+    (id: string) => {
+      const idx = visible.findIndex((a) => a.id === id);
+      const adjacentId =
+        idx >= 0 ? (visible[idx + 1]?.id ?? visible[idx - 1]?.id ?? null) : null;
+
+      setApps((prev) => prev.filter((a) => a.id !== id));
+      setSelectedId((cur) => (cur === id ? null : cur));
+
+      cancelFocusRef.current?.();
+      cancelFocusRef.current = handoffFocus([
+        adjacentId ? () => rowRefs.current.get(adjacentId) ?? null : null,
+        () => listRef.current?.querySelector<HTMLElement>('.dlk-row') ?? null,
+        () => listRef.current,
+      ]);
+    },
+    [visible],
+  );
 
   // Resolved against every application, not the filtered list: moving someone
   // out of the tab you're on shouldn't yank the panel you're typing notes into.
@@ -259,7 +285,7 @@ export function DeskClient() {
       </div>
 
       <div className="dlk-body">
-        <div className="dlk-list">
+        <div className="dlk-list" ref={listRef} tabIndex={-1}>
           {visible.length === 0 && (
             <p className="dlk-empty">
               {apps.length === 0 ? 'No applications yet.' : 'Nothing matches that filter.'}
@@ -268,6 +294,10 @@ export function DeskClient() {
           {visible.map((a) => (
             <button
               key={a.id}
+              ref={(el) => {
+                if (el) rowRefs.current.set(a.id, el);
+                else rowRefs.current.delete(a.id);
+              }}
               className="dlk-row"
               aria-current={a.id === selectedId}
               onClick={() => setSelectedId(a.id === selectedId ? null : a.id)}
@@ -318,23 +348,31 @@ function Gate({
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(initialError);
+  const [errorState, setErrorState] = useState<{ field: 'password' | 'confirm'; message: string } | null>(
+    initialError ? { field: 'password', message: initialError } : null,
+  );
 
   const isSetup = mode === 'setup';
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
+    setErrorState(null);
     if (isSetup) {
-      if (password.length < 10) return setError('Use at least 10 characters.');
-      if (password !== confirm) return setError('The two passwords don’t match.');
+      if (password.length < 10) {
+        setErrorState({ field: 'password', message: 'Use at least 10 characters.' });
+        return;
+      }
+      if (password !== confirm) {
+        setErrorState({ field: 'confirm', message: 'The two passwords don’t match.' });
+        return;
+      }
     }
     setBusy(true);
     try {
       const d = await call(isSetup ? 'setup' : 'login', { password });
       await onIn(d.token);
     } catch (err) {
-      setError(errText(err));
+      setErrorState({ field: 'password', message: errText(err) });
       setBusy(false);
     }
   }
@@ -369,29 +407,46 @@ function Gate({
             ? 'Nobody has claimed this desk yet. The password you set here is the only way in afterwards — pick something you can share with the founders and store it somewhere safe.'
             : 'Enter the shared password to see applications.'}
         </p>
-        <form onSubmit={submit}>
-          <input
-            className="dlk-input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            autoComplete={isSetup ? 'new-password' : 'current-password'}
-            aria-label="Password"
-            autoFocus
-          />
+        <form onSubmit={submit} noValidate>
+          <FormField
+            label="Password"
+            variant="desk"
+            required
+            error={errorState?.field === 'password' ? errorState.message : undefined}
+          >
+            {(controlProps) => (
+              <input
+                {...controlProps}
+                className="dlk-input"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter desk password"
+                autoComplete={isSetup ? 'new-password' : 'current-password'}
+                autoFocus
+              />
+            )}
+          </FormField>
           {isSetup && (
-            <input
-              className="dlk-input"
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              placeholder="Confirm password"
-              autoComplete="new-password"
-              aria-label="Confirm password"
-            />
+            <FormField
+              label="Confirm password"
+              variant="desk"
+              required
+              error={errorState?.field === 'confirm' ? errorState.message : undefined}
+            >
+              {(controlProps) => (
+                <input
+                  {...controlProps}
+                  className="dlk-input"
+                  type="password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  placeholder="Re-enter desk password"
+                  autoComplete="new-password"
+                />
+              )}
+            </FormField>
           )}
-          {error && <p className="dlk-error">{error}</p>}
           <button className="dlk-btn dlk-btn-primary" type="submit" disabled={busy || !password}>
             {busy ? 'Checking…' : isSetup ? 'Set password & open desk' : 'Open desk'}
           </button>
@@ -418,20 +473,34 @@ function Detail({
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const [notesError, setNotesError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const deleteTriggerRef = useRef<HTMLButtonElement>(null);
+  const confirmDeleteRef = useRef<HTMLButtonElement>(null);
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+  const cancelFocusRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cancelFocusRef.current?.();
+    };
+  }, []);
 
   const dirty = remarks !== (app.remarks ?? '');
 
-  async function run(action: string, payload: Record<string, unknown>) {
+  async function run(action: string, payload: Record<string, unknown>, target: 'general' | 'notes' = 'general') {
     setBusy(true);
     setError('');
+    if (target === 'notes') setNotesError('');
     try {
       const d = await api(action, { id: app.id, ...payload });
       if (d.application) onPatch(d.application as Application);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {
-      setError(errText(e));
+      if (target === 'notes') setNotesError(errText(e));
+      else setError(errText(e));
     } finally {
       setBusy(false);
     }
@@ -504,20 +573,31 @@ function Detail({
       </div>
 
       <div className="dlk-sec">
-        <p className="dlk-sec-title">Notes</p>
-        <textarea
-          className="dlk-input dlk-textarea"
-          value={remarks}
-          onChange={(e) => setRemarks(e.target.value)}
-          placeholder="Interview notes, who spoke to them, what to do next…"
-          maxLength={4000}
-          aria-label="Notes"
-        />
+        <FormField
+          label="Notes"
+          variant="desk"
+          optional
+          error={notesError || undefined}
+        >
+          {(controlProps) => (
+            <textarea
+              {...controlProps}
+              className="dlk-input dlk-textarea"
+              value={remarks}
+              onChange={(e) => {
+                setRemarks(e.target.value);
+                if (notesError) setNotesError('');
+              }}
+              placeholder="Interview notes, who spoke to them, what to do next…"
+              maxLength={4000}
+            />
+          )}
+        </FormField>
         <div className="dlk-note-foot">
           <button
             className="dlk-btn dlk-btn-primary dlk-btn-sm"
             disabled={busy || !dirty}
-            onClick={() => run('update', { remarks })}
+            onClick={() => run('update', { remarks }, 'notes')}
           >
             {busy ? 'Saving…' : 'Save notes'}
           </button>
@@ -540,6 +620,7 @@ function Detail({
           {confirmDelete ? (
             <>
               <button
+                ref={confirmDeleteRef}
                 className="dlk-btn dlk-btn-danger dlk-btn-sm"
                 disabled={busy}
                 onClick={async () => {
@@ -550,12 +631,32 @@ function Detail({
               >
                 Really delete — this can’t be undone
               </button>
-              <button className="dlk-btn dlk-btn-ghost dlk-btn-sm" onClick={() => setConfirmDelete(false)}>
+              <button
+                ref={cancelDeleteRef}
+                className="dlk-btn dlk-btn-ghost dlk-btn-sm"
+                onClick={() => {
+                  setConfirmDelete(false);
+                  cancelFocusRef.current?.();
+                  cancelFocusRef.current = handoffFocus([() => deleteTriggerRef.current]);
+                }}
+              >
                 Cancel
               </button>
             </>
           ) : (
-            <button className="dlk-btn dlk-btn-danger dlk-btn-sm" disabled={busy} onClick={() => setConfirmDelete(true)}>
+            <button
+              ref={deleteTriggerRef}
+              className="dlk-btn dlk-btn-danger dlk-btn-sm"
+              disabled={busy}
+              onClick={() => {
+                setConfirmDelete(true);
+                cancelFocusRef.current?.();
+                cancelFocusRef.current = handoffFocus([
+                  () => cancelDeleteRef.current,
+                  () => confirmDeleteRef.current,
+                ]);
+              }}
+            >
               Delete
             </button>
           )}
@@ -603,23 +704,27 @@ function ChangePassword({
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [errorState, setErrorState] = useState<{ field: 'current' | 'next'; message: string } | null>(null);
 
   return (
     <div style={{ padding: '16px 22px 0' }}>
       <form
         className="dlk-gate-card"
         style={{ maxWidth: 420, padding: 20 }}
+        noValidate
         onSubmit={async (e) => {
           e.preventDefault();
-          setError('');
-          if (next.length < 10) return setError('Use at least 10 characters.');
+          setErrorState(null);
+          if (next.length < 10) {
+            setErrorState({ field: 'next', message: 'Use at least 10 characters.' });
+            return;
+          }
           setBusy(true);
           try {
             const d = await api('change_password', { current, next });
             onDone(String(d.token));
           } catch (err) {
-            setError(errText(err));
+            setErrorState({ field: 'current', message: errText(err) });
             setBusy(false);
           }
         }}
@@ -628,18 +733,43 @@ function ChangePassword({
         <p className="dlk-gate-sub" style={{ marginBottom: 14 }}>
           Everyone else signed in right now gets signed out.
         </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <input
-            className="dlk-input" type="password" placeholder="Current password"
-            autoComplete="current-password" aria-label="Current password"
-            value={current} onChange={(e) => setCurrent(e.target.value)}
-          />
-          <input
-            className="dlk-input" type="password" placeholder="New password"
-            autoComplete="new-password" aria-label="New password"
-            value={next} onChange={(e) => setNext(e.target.value)}
-          />
-          {error && <p className="dlk-error">{error}</p>}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <FormField
+            label="Current password"
+            variant="desk"
+            required
+            error={errorState?.field === 'current' ? errorState.message : undefined}
+          >
+            {(controlProps) => (
+              <input
+                {...controlProps}
+                className="dlk-input"
+                type="password"
+                placeholder="Enter current password"
+                autoComplete="current-password"
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField
+            label="New password"
+            variant="desk"
+            required
+            error={errorState?.field === 'next' ? errorState.message : undefined}
+          >
+            {(controlProps) => (
+              <input
+                {...controlProps}
+                className="dlk-input"
+                type="password"
+                placeholder="At least 10 characters"
+                autoComplete="new-password"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+              />
+            )}
+          </FormField>
           <button className="dlk-btn dlk-btn-primary" type="submit" disabled={busy || !current || !next}>
             {busy ? 'Changing…' : 'Change password'}
           </button>
