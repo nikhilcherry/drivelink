@@ -13,6 +13,41 @@ html { scroll-behavior: smooth; overscroll-behavior-y: none; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; padding: 0; overflow-x: hidden; }
 a { color: inherit; text-decoration: none; }
+/* Restore visual link cues for unclassed inline anchors in prose without affecting
+   classed UI chrome (nav tabs, buttons, cards, footer links). Persistent underline
+   satisfies WCAG 2.2 1.4.1 (Use of Color) and stays intact in forced-colors mode. */
+main p a:not([class]),
+main li a:not([class]),
+article a:not([class]) {
+  color: var(--drive-blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+  transition: color 0.15s ease;
+}
+main p a:not([class]):hover,
+main p a:not([class]):focus-visible,
+main li a:not([class]):hover,
+main li a:not([class]):focus-visible,
+article a:not([class]):hover,
+article a:not([class]):focus-visible {
+  color: var(--drive-blue-600);
+  text-decoration-thickness: 2px;
+}
+.dlw-section-dark p a:not([class]),
+.dlw-section-dark li a:not([class]) {
+  color: #93c5fd;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+}
+.dlw-section-dark p a:not([class]):hover,
+.dlw-section-dark p a:not([class]):focus-visible,
+.dlw-section-dark li a:not([class]):hover,
+.dlw-section-dark li a:not([class]):focus-visible {
+  color: #bfdbfe;
+  text-decoration-thickness: 2px;
+}
 button { font-family: inherit; cursor: pointer; }
 img, svg { display: block; max-width: 100%; }
 /* Inline SVG diagrams say fontFamily="monospace"; presentation attributes

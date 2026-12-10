@@ -47,7 +47,7 @@ export default function NotFound() {
 
           <p style={{ marginTop: 36, fontSize: 14, color: "var(--fg3)" }}>
             Think this page should exist?{" "}
-            <a href="mailto:tech.drivelink@gmail.com?subject=Broken%20link%20on%20drivelink.tech" style={{ color: "var(--drive-blue)", fontWeight: 600 }}>
+            <a href="mailto:tech.drivelink@gmail.com?subject=Broken%20link%20on%20drivelink.tech">
               Tell us which link sent you here.
             </a>
           </p>
