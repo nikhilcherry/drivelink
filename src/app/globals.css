@@ -1880,8 +1880,10 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-doc-table { min-width: 460px; }
 .dlw-doc-tabletitle { display: flex; align-items: center; gap: 8px; padding: 12px 16px; font-family: var(--mono); font-size: var(--label-size); text-transform: uppercase; letter-spacing: var(--label-tracking); color: var(--fg3); border-bottom: 1px solid rgba(15,76,129,0.10); background: rgba(15,76,129,0.03); }
 .dlw-doc-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-.dlw-doc-table th { text-align: left; padding: 11px 16px; font-family: var(--mono); font-size: var(--tag-size); text-transform: uppercase; letter-spacing: var(--tag-tracking); color: var(--fg4); border-bottom: 1px solid rgba(15,76,129,0.10); }
-.dlw-doc-table td { padding: 12px 16px; color: var(--fg2); border-bottom: 1px solid rgba(15,76,129,0.06); vertical-align: top; line-height: 1.5; }
+.dlw-doc-table thead th { text-align: left; padding: 11px 16px; font-family: var(--mono); font-size: var(--tag-size); text-transform: uppercase; letter-spacing: var(--tag-tracking); color: var(--fg4); border-bottom: 1px solid rgba(15,76,129,0.10); }
+.dlw-doc-table tbody th,
+.dlw-doc-table td { padding: 12px 16px; color: var(--fg2); border-bottom: 1px solid rgba(15,76,129,0.06); vertical-align: top; line-height: 1.5; text-align: left; font-weight: normal; }
+.dlw-doc-table tr:last-child th,
 .dlw-doc-table tr:last-child td { border-bottom: none; }
 .dlw-doc-table code { font-family: var(--mono); font-size: 12px; color: var(--drive-blue); }
 
@@ -2363,7 +2365,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   align-self: flex-start;
   margin-bottom: 0;
 }
-.dlw-eco-arch-card h4 {
+.dlw-eco-arch-card h2 {
   font-size: 1.18rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -2962,7 +2964,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   text-align: left;
   font-size: 13.5px;
 }
-.dlw-matrix-table th {
+.dlw-matrix-table thead th {
   padding: 18px 22px;
   font-family: var(--mono);
   font-size: 11px;
@@ -2971,7 +2973,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   border-bottom: 1px solid rgba(15, 76, 129, 0.12);
   background: rgba(15, 76, 129, 0.03);
 }
-.dlw-matrix-table th.highlight {
+.dlw-matrix-table thead th.highlight {
   color: var(--drive-blue);
   background: rgba(15, 76, 129, 0.08);
   font-weight: 700;
@@ -2993,22 +2995,27 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   gap: 8px;
   font-weight: 600;
 }
+.dlw-matrix-table tbody th,
 .dlw-matrix-table td {
   padding: 16px 22px;
   border-bottom: 1px solid rgba(15, 76, 129, 0.06);
   color: var(--fg2);
   transition: background-color 0.2s;
+  text-align: left;
+  font-weight: normal;
 }
 .dlw-matrix-table td.highlight {
   background: rgba(15, 76, 129, 0.035);
   color: var(--drive-blue);
 }
+.dlw-matrix-table tbody tr:hover th,
 .dlw-matrix-table tbody tr:hover td {
   background: rgba(15, 76, 129, 0.02);
 }
 .dlw-matrix-table tbody tr:hover td.highlight {
   background: rgba(15, 76, 129, 0.07);
 }
+.dlw-matrix-table tr:last-child th,
 .dlw-matrix-table tr:last-child td {
   border-bottom: none;
 }

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createSim, stepSim, renderSim, resizeSim, type SimOptions, type SimState } from '../lib/v2vSim';
 import {
   V2VSimEngine3D,
@@ -53,6 +53,19 @@ export function SimPlayground() {
     currentChapter: RIDE_CHAPTERS[0],
   });
 
+  const simSummaryId = useId();
+  const [summaryStats, setSummaryStats] = useState<
+    Pick<Stats, 'vehicles' | 'links' | 'conflicts' | 'flow' | 'currentChapter'>
+  >({
+    vehicles: 18,
+    links: 42,
+    conflicts: 0,
+    flow: 58,
+    currentChapter: RIDE_CHAPTERS[0],
+  });
+  const lastSummaryUpdateRef = useRef<number>(0);
+  const lastSummaryChapterRef = useRef<number>(RIDE_CHAPTERS[0].index);
+
   const stageRef = useRef<HTMLDivElement>(null);
   const container3DRef = useRef<HTMLDivElement>(null);
   const engine3DRef = useRef<V2VSimEngine3D | null>(null);
@@ -75,7 +88,17 @@ export function SimPlayground() {
 
     const engine = new V2VSimEngine3D(
       container,
-      { lanes, density, v2v, ramp, heatmap, speed, cameraMode, rideActive: true },
+      {
+        lanes,
+        density,
+        v2v,
+        ramp,
+        heatmap,
+        speed,
+        cameraMode,
+        rideActive: true,
+        ariaDescribedBy: simSummaryId,
+      },
       (telemetry: SimTelemetry) => {
         setStats({
           vehicles: telemetry.vehicles,
@@ -90,6 +113,22 @@ export function SimPlayground() {
           rideProgress: telemetry.rideProgress,
           currentChapter: telemetry.currentChapter,
         });
+        const now = performance.now();
+        const nextChapterIdx = telemetry.currentChapter.index;
+        if (
+          now - lastSummaryUpdateRef.current >= 1000 ||
+          nextChapterIdx !== lastSummaryChapterRef.current
+        ) {
+          lastSummaryUpdateRef.current = now;
+          lastSummaryChapterRef.current = nextChapterIdx;
+          setSummaryStats({
+            vehicles: telemetry.vehicles,
+            links: telemetry.links,
+            conflicts: telemetry.conflicts,
+            flow: telemetry.flow,
+            currentChapter: telemetry.currentChapter,
+          });
+        }
       }
     );
     engine3DRef.current = engine;
@@ -209,6 +248,16 @@ export function SimPlayground() {
           ? Math.round((sim.cars.reduce((s, c) => s + c.v, 0) / sim.cars.length) * 0.7)
           : 0;
         setStats((prev) => ({ ...prev, vehicles: sim.cars.length, links, latency, flow, conflicts }));
+        if (now - lastSummaryUpdateRef.current >= 1000) {
+          lastSummaryUpdateRef.current = now;
+          setSummaryStats((prev) => ({
+            ...prev,
+            vehicles: sim.cars.length,
+            links,
+            conflicts,
+            flow,
+          }));
+        }
       }
       raf = requestAnimationFrame(frame);
     };
@@ -300,6 +349,11 @@ export function SimPlayground() {
   };
 
   const chapter = stats.currentChapter || RIDE_CHAPTERS[0];
+  const summaryChapter = summaryStats.currentChapter || RIDE_CHAPTERS[0];
+  const simSummaryText =
+    viewMode === '3d'
+      ? `3D simulation (${cameraMode} camera, ${isPaused ? 'paused' : 'running'}): Chapter ${summaryChapter.index}, ${summaryChapter.title}. ${summaryStats.vehicles} vehicles, ${summaryStats.links} V2V links, ${summaryStats.conflicts} conflicts, average flow ${summaryStats.flow} km/h.`
+      : `2D simulation (${isPaused ? 'paused' : 'running'}): 2D Microscopic Traffic Model. ${summaryStats.vehicles} vehicles, ${summaryStats.links} V2V links, ${summaryStats.conflicts} conflicts, average flow ${summaryStats.flow} km/h.`;
 
   return (
     <div className="dlw-sim">
@@ -384,13 +438,25 @@ export function SimPlayground() {
 
         {/* Main Simulation Viewport */}
         <div className="dlw-sim-stage" ref={stageRef}>
+          <p id={simSummaryId} className="dlw-sr-only">
+            {simSummaryText}
+          </p>
           {viewMode === '3d' ? (
             <div
               ref={container3DRef}
               style={{ width: '100%', height: '100%', display: 'block', position: 'relative' }}
             />
           ) : (
-            <canvas ref={canvas2DRef} style={{ width: '100%', height: '100%', display: 'block' }} />
+            <canvas
+              ref={canvas2DRef}
+              role="img"
+              aria-label="Interactive 2D V2V microscopic traffic simulation"
+              aria-describedby={simSummaryId}
+              style={{ width: '100%', height: '100%', display: 'block' }}
+            >
+              Interactive 2D V2V highway traffic simulation showing cooperative lane changes, on-ramp
+              merge negotiation, and live telemetry.
+            </canvas>
           )}
 
           {/* Subtle Paused Status Glass Indicator */}
@@ -501,6 +567,7 @@ export function SimPlayground() {
             max={4}
             step={1}
             value={lanes}
+            aria-valuetext={`${lanes} lanes`}
             onChange={(e) => setLanes(+e.target.value)}
           />
         </div>
@@ -516,6 +583,7 @@ export function SimPlayground() {
             max={6}
             step={1}
             value={density}
+            aria-valuetext={`${density} ${density === 1 ? 'vehicle' : 'vehicles'} per lane`}
             onChange={(e) => setDensity(+e.target.value)}
           />
         </div>
@@ -531,6 +599,7 @@ export function SimPlayground() {
             max={2}
             step={0.1}
             value={speed}
+            aria-valuetext={`${speed.toFixed(1)} times speed`}
             onChange={(e) => setSpeed(+e.target.value)}
           />
         </div>
