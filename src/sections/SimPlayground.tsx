@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { ToggleButton, ToggleGroup } from '../components/ui/ToggleButton';
 import { createSim, stepSim, renderSim, resizeSim, type SimOptions, type SimState } from '../lib/v2vSim';
 import {
   V2VSimEngine3D,
@@ -308,49 +309,54 @@ export function SimPlayground() {
         {/* Integrated Console Header Toolbar */}
         <div className="dlw-sim-console-header">
           {/* Left: Primary 2-Button Toggle: strictly [ 3D ] and [ 2D ] */}
-          <div className="dlw-sim-primary-toggle">
-            <button
+          <ToggleGroup className="dlw-sim-primary-toggle" aria-label="Simulation view mode">
+            <ToggleButton
+              pressed={viewMode === '3d'}
               className={`dlw-sim-primary-btn ${viewMode === '3d' ? 'active' : ''}`}
               onClick={() => setViewMode('3d')}
               id="sim-btn-3d"
             >
               3D
-            </button>
-            <button
+            </ToggleButton>
+            <ToggleButton
+              pressed={viewMode === '2d'}
               className={`dlw-sim-primary-btn ${viewMode === '2d' ? 'active' : ''}`}
               onClick={() => setViewMode('2d')}
               id="sim-btn-2d"
             >
               2D
-            </button>
-          </div>
+            </ToggleButton>
+          </ToggleGroup>
 
           {/* 3D Contextual Perspective Sub-Group & Scenario Indicator */}
           {viewMode === '3d' && (
             <div className="dlw-sim-3d-features">
-              <div className="dlw-sim-sub-cam-group">
-                <button
+              <ToggleGroup className="dlw-sim-sub-cam-group" aria-label="3D camera perspective">
+                <ToggleButton
+                  pressed={cameraMode === 'chase'}
                   className={`dlw-sim-sub-cam-btn ${cameraMode === 'chase' ? 'active' : ''}`}
                   onClick={() => setCameraMode('chase')}
                   title="Third-person chase camera"
                 >
                   Chase
-                </button>
-                <button
+                </ToggleButton>
+                <ToggleButton
+                  pressed={cameraMode === 'drone'}
                   className={`dlw-sim-sub-cam-btn ${cameraMode === 'drone' ? 'active' : ''}`}
                   onClick={() => setCameraMode('drone')}
                   title="Aerial drone overview"
                 >
                   Drone
-                </button>
-                <button
+                </ToggleButton>
+                <ToggleButton
+                  pressed={cameraMode === 'cockpit'}
                   className={`dlw-sim-sub-cam-btn ${cameraMode === 'cockpit' ? 'active' : ''}`}
                   onClick={() => setCameraMode('cockpit')}
                   title="First-person driver cockpit view"
                 >
                   Cockpit
-                </button>
-              </div>
+                </ToggleButton>
+              </ToggleGroup>
 
               <div className="dlw-sim-scenario-pill">
                 <span className="dot" />
@@ -468,26 +474,29 @@ export function SimPlayground() {
       <div className="dlw-sim-controls">
         <div className="dlw-sim-ctl is-toggles">
           <span className="lbl">Mesh Protocol</span>
-          <div className="dlw-sim-toggles">
-            <button
+          <ToggleGroup className="dlw-sim-toggles" aria-label="Mesh protocol overlays">
+            <ToggleButton
+              pressed={v2v}
               className={`dlw-sim-toggle ${v2v ? 'active' : ''}`}
               onClick={() => setV2v((x) => !x)}
             >
               V2V negotiation
-            </button>
-            <button
+            </ToggleButton>
+            <ToggleButton
+              pressed={ramp}
               className={`dlw-sim-toggle ${ramp ? 'active' : ''}`}
               onClick={() => setRamp((x) => !x)}
             >
               On-ramp merge
-            </button>
-            <button
+            </ToggleButton>
+            <ToggleButton
+              pressed={heatmap}
               className={`dlw-sim-toggle ${heatmap ? 'danger' : ''}`}
               onClick={() => setHeatmap((x) => !x)}
             >
               Conflict heatmap
-            </button>
-          </div>
+            </ToggleButton>
+          </ToggleGroup>
         </div>
 
         <div className="dlw-sim-ctl">
