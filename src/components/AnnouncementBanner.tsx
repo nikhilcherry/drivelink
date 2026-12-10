@@ -1,9 +1,11 @@
 'use client';
 import { useSyncExternalStore, useEffect } from 'react';
 import { X } from 'lucide-react';
+import { handoffFocus } from '../lib/focusManagement';
 
 const STORAGE_KEY = 'dlw_maintenance_dismissed_v3';
 const LEGACY_STORAGE_KEYS = ['dlw_banner_dismissed_v2', 'dlw_banner_dismissed_v1'];
+const DISMISS_FOCUS_FALLBACKS = ['.dlw-nav .dlw-brand', '.dlw-brand', '#main-content'] as const;
 
 const subscribe = (callback: () => void) => {
   window.addEventListener('storage', callback);
@@ -46,6 +48,7 @@ export function AnnouncementBanner() {
     } catch {
       // Ignore storage write issues
     }
+    handoffFocus(DISMISS_FOCUS_FALLBACKS);
   };
 
   return (

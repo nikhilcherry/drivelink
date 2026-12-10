@@ -2124,8 +2124,14 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 @media (max-width: 640px) { .dlw-form-grid { grid-template-columns: 1fr; } }
 
 .dlw-field { display: flex; flex-direction: column; gap: 7px; }
+.dlw-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dlw-label { font-size: 13px; font-weight: 600; color: var(--fg1); letter-spacing: -0.005em; }
-.dlw-label .opt { font-weight: 400; color: var(--fg4); margin-left: 5px; }
+.dlw-label .opt, .dlw-label-row .opt { font-weight: 400; color: var(--fg4); margin-left: 5px; font-size: 12px; }
+.dlw-label-req {
+  display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--drive-blue);
+  margin-left: 6px;
+}
+.dlw-label-note { font-weight: 400; color: var(--fg3); margin-left: 6px; font-size: 12.5px; }
 .dlw-input, .dlw-textarea {
   width: 100%; padding: 12px 14px; border-radius: 12px;
   background: rgba(255,255,255,0.7); border: var(--line-strong);
@@ -2142,7 +2148,11 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-input[aria-invalid="true"], .dlw-textarea[aria-invalid="true"] { border-color: #dc2626; }
 .dlw-input[aria-invalid="true"]:focus-visible { box-shadow: 0 0 0 3px rgba(220,38,38,0.16); }
 .dlw-field-hint { font-size: 12px; color: var(--fg4); }
-.dlw-field-error { font-size: 12.5px; font-weight: 500; color: #dc2626; }
+.dlw-field-error {
+  display: inline-flex; align-items: flex-start; gap: 6px;
+  font-size: 12.5px; font-weight: 500; color: #dc2626;
+}
+.dlw-field-error-icon { width: 15px; height: 15px; flex: none; margin-top: 2px; color: #dc2626; }
 
 /* Choice chips — real radio/checkbox inputs, visually restyled. The input is
    hidden with opacity, NOT display:none, so it stays focusable and announced. */

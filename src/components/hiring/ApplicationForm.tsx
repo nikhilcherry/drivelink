@@ -259,7 +259,7 @@ export function ApplicationForm() {
             <label className="dlw-label" htmlFor="portfolio_url">Portfolio <span className="opt">optional</span></label>
             <input
               className="dlw-input" id="portfolio_url" name="portfolio_url" type="text"
-              placeholder="yoursite.com"
+              autoComplete="url" placeholder="yoursite.com"
               aria-invalid={err('portfolio_url') ? true : undefined}
               aria-describedby={err('portfolio_url') ? 'portfolio_url-error' : undefined}
             />
@@ -330,7 +330,10 @@ export function ApplicationForm() {
         </div>
 
         <div className="dlw-field">
-          <span className="dlw-label" id="focus-label">Focus areas <span className="opt">select all that apply</span></span>
+          <span className="dlw-label" id="focus-label">
+            Focus areas <span className="dlw-label-req">Required</span>{' '}
+            <span className="dlw-label-note">Select at least one</span>
+          </span>
           <div
             className="dlw-choice-grid pair"
             role="group"
@@ -355,7 +358,7 @@ export function ApplicationForm() {
               </label>
             ))}
           </div>
-          {err('focus') && <span className="dlw-field-error" id="focus-error">{err('focus')}</span>}
+          {err('focus') && <span className="dlw-field-error" id="focus-error" role="alert">{err('focus')}</span>}
         </div>
       </fieldset>
 
