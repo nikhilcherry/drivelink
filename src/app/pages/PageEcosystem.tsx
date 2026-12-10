@@ -20,6 +20,8 @@ import {
   Filter,
 } from 'lucide-react';
 import { InvestorCTA } from '../../sections/InvestorCTA';
+import { MotionToggleButton } from '../../components/ui/MotionToggleButton';
+import { useMotionPreference } from '../../context/MotionPreferenceContext';
 import { type Page } from '../../lib/nav';
 
 interface PageEcosystemProps {
@@ -224,6 +226,28 @@ function V2ISimulatorWidget() {
    ─────────────────────────────────────────────────────────── */
 function PhoneCockpitWidget() {
   const [tab, setTab] = useState<'radar' | 'alerts' | 'telemetry'>('radar');
+  const { isReducedMotion } = useMotionPreference();
+  const [localOverride, setLocalOverride] = useState<{
+    globalSnapshot: boolean;
+    paused: boolean;
+  } | null>(null);
+
+  const isRadarPaused =
+    localOverride && localOverride.globalSnapshot === isReducedMotion
+      ? localOverride.paused
+      : isReducedMotion;
+  const isPlayingOverride =
+    isReducedMotion &&
+    localOverride !== null &&
+    localOverride.globalSnapshot === isReducedMotion &&
+    !localOverride.paused;
+
+  const toggleRadar = () => {
+    setLocalOverride({
+      globalSnapshot: isReducedMotion,
+      paused: !isRadarPaused,
+    });
+  };
 
   return (
     <div className="dlw-phone-frame">
@@ -272,7 +296,12 @@ function PhoneCockpitWidget() {
                   </linearGradient>
                 </defs>
                 {/* Rotating Sweep Beam */}
-                <g className="radar-sweep-arm">
+                <g
+                  className={`radar-sweep-arm${isRadarPaused ? ' is-paused' : ''}${
+                    isPlayingOverride ? ' is-playing-override' : ''
+                  }`}
+                  style={{ animationPlayState: isRadarPaused ? 'paused' : 'running' }}
+                >
                   <path d="M 120 120 L 120 15 A 105 105 0 0 1 195 45 Z" fill="url(#dlwRadarSweep)" />
                   <line x1="120" y1="120" x2="195" y2="45" stroke="#38bdf8" strokeWidth="1.5" strokeOpacity="0.8" />
                 </g>
@@ -307,8 +336,19 @@ function PhoneCockpitWidget() {
                 <text x="120" y="196" fill="#60a5fa" fontSize="8" textAnchor="middle" fontFamily="monospace">DRV-C1 · 52 km/h</text>
               </svg>
 
-              <div className="radar-caption">
-                3 neighboring vehicles tracked in real-time · Sub-50ms peer mesh
+              <div className="dlw-radar-controls">
+                <div className="radar-caption">
+                  3 neighboring vehicles tracked in real-time · Sub-50ms peer mesh
+                </div>
+                <MotionToggleButton
+                  variant="dark"
+                  paused={isRadarPaused}
+                  onToggle={toggleRadar}
+                  pauseLabel="Pause radar"
+                  playLabel="Play radar"
+                  pauseAriaLabel="Pause proximity radar sweep animation"
+                  playAriaLabel="Play proximity radar sweep animation"
+                />
               </div>
             </div>
           )}

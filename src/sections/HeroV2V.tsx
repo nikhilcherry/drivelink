@@ -1,7 +1,9 @@
 'use client';
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { createSim, stepSim, renderSim, resizeSim, laneY, type SimState } from '../lib/v2vSim';
+import { MotionToggleButton } from '../components/ui/MotionToggleButton';
+import { useMotionPreference } from '../context/MotionPreferenceContext';
 
 type Page = 'home' | 'product' | 'team' | 'investors' | 'docs';
 
@@ -63,22 +65,61 @@ const MARQUEE_PHRASES = [
 ];
 
 function HeroMarquee() {
+  const { isReducedMotion } = useMotionPreference();
+  const [localOverride, setLocalOverride] = useState<{
+    globalSnapshot: boolean;
+    paused: boolean;
+  } | null>(null);
+
+  const isPaused =
+    localOverride && localOverride.globalSnapshot === isReducedMotion
+      ? localOverride.paused
+      : isReducedMotion;
+  const isPlayingOverride =
+    isReducedMotion &&
+    localOverride !== null &&
+    localOverride.globalSnapshot === isReducedMotion &&
+    !localOverride.paused;
+
+  const handleToggle = () => {
+    setLocalOverride({
+      globalSnapshot: isReducedMotion,
+      paused: !isPaused,
+    });
+  };
+
   return (
-    <div className="dlw-hero-marquee">
-      <div className="dlw-hero-marquee-track">
-        {MARQUEE_PHRASES.map((phrase, i) => (
-          <span className="dlw-hero-marquee-item" key={`a-${i}`}>
-            <span className="dot" />
-            {phrase}
-          </span>
-        ))}
-        {MARQUEE_PHRASES.map((phrase, i) => (
-          <span className="dlw-hero-marquee-item" key={`b-${i}`} aria-hidden="true">
-            <span className="dot" />
-            {phrase}
-          </span>
-        ))}
+    <div className="dlw-hero-marquee-wrap">
+      <div className="dlw-hero-marquee">
+        <div
+          className={`dlw-hero-marquee-track${isPaused ? ' is-paused' : ''}${
+            isPlayingOverride ? ' is-playing-override' : ''
+          }`}
+          style={{ animationPlayState: isPaused ? 'paused' : 'running' }}
+        >
+          {MARQUEE_PHRASES.map((phrase, i) => (
+            <span className="dlw-hero-marquee-item" key={`a-${i}`}>
+              <span className="dot" aria-hidden="true" />
+              {phrase}
+            </span>
+          ))}
+          {MARQUEE_PHRASES.map((phrase, i) => (
+            <span className="dlw-hero-marquee-item" key={`b-${i}`} aria-hidden="true">
+              <span className="dot" />
+              {phrase}
+            </span>
+          ))}
+        </div>
       </div>
+      <MotionToggleButton
+        variant="marquee"
+        paused={isPaused}
+        onToggle={handleToggle}
+        pauseLabel="Pause"
+        playLabel="Play"
+        pauseAriaLabel="Pause highlights marquee"
+        playAriaLabel="Play highlights marquee"
+      />
     </div>
   );
 }
@@ -90,6 +131,17 @@ const AMBIENT_SPEED = 0.6;
 const FIXED_DT = 1 / 60; // 60Hz fixed simulation step for silky, deterministic physics
 
 export function V2VSimulation() {
+  const { isReducedMotion } = useMotionPreference();
+  const [localOverride, setLocalOverride] = useState<{
+    globalSnapshot: boolean;
+    paused: boolean;
+  } | null>(null);
+
+  const isPaused =
+    localOverride && localOverride.globalSnapshot === isReducedMotion
+      ? localOverride.paused
+      : isReducedMotion;
+
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -111,6 +163,25 @@ export function V2VSimulation() {
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const isVisibleRef = useRef(true);
   const isTabVisibleRef = useRef(true);
+  const isPausedRef = useRef(isPaused);
+  const pauseSimRef = useRef<(() => void) | null>(null);
+  const resumeSimRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+    if (isPaused) {
+      pauseSimRef.current?.();
+    } else {
+      resumeSimRef.current?.();
+    }
+  }, [isPaused]);
+
+  const handleToggleSimulation = () => {
+    setLocalOverride({
+      globalSnapshot: isReducedMotion,
+      paused: !isPaused,
+    });
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -120,7 +191,10 @@ export function V2VSimulation() {
     if (!ctx) return;
     ctxRef.current = ctx;
 
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const initialReduced =
+      isPausedRef.current ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.getAttribute('data-motion') === 'reduced';
     const sim = createSim(LOGICAL_W, LOGICAL_H, {
       lanes: 3,
       density: 3,
@@ -144,7 +218,7 @@ export function V2VSimulation() {
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(cssH * dpr);
       resizeSim(sim, LOGICAL_W, LOGICAL_H);
-      if (reduce) {
+      if (isPausedRef.current || initialReduced) {
         renderSim(ctx, sim, cssW, cssH, dpr);
       }
     };
@@ -215,8 +289,8 @@ export function V2VSimulation() {
     let accumulator = 0;
 
     const renderFrame = (now: number) => {
-      // If hero is off-screen or tab is hidden, stop the loop completely
-      if (!isVisibleRef.current || !isTabVisibleRef.current) {
+      // If hero is paused, off-screen, or tab is hidden, stop the loop completely
+      if (isPausedRef.current || !isVisibleRef.current || !isTabVisibleRef.current) {
         rafRef.current = 0;
         return;
       }
@@ -271,11 +345,14 @@ export function V2VSimulation() {
 
     const resumeSimulation = () => {
       if (rafRef.current) return;
-      if (!isVisibleRef.current || !isTabVisibleRef.current) return;
+      if (isPausedRef.current || !isVisibleRef.current || !isTabVisibleRef.current) return;
       last = performance.now();
       accumulator = 0;
       rafRef.current = requestAnimationFrame(renderFrame);
     };
+
+    pauseSimRef.current = pauseSimulation;
+    resumeSimRef.current = resumeSimulation;
 
     // IntersectionObserver to cleanly pause when hero is off-screen
     const io = new IntersectionObserver(
@@ -308,7 +385,7 @@ export function V2VSimulation() {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    if (reduce) {
+    if (initialReduced) {
       stepSim(sim, 0);
       const { latency, links } = renderSim(ctx, sim, cssW, cssH, dpr);
       if (sim.cars.length > 0) {
@@ -327,6 +404,8 @@ export function V2VSimulation() {
 
     return () => {
       pauseSimulation();
+      pauseSimRef.current = null;
+      resumeSimRef.current = null;
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -334,24 +413,39 @@ export function V2VSimulation() {
   }, []);
 
   return (
-    <div className="dlw-hero-stage" ref={stageRef} aria-hidden="true">
-      <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />
+    <div className={`dlw-hero-stage${isPaused ? ' is-paused' : ''}`} ref={stageRef}>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        style={{ width: '100%', height: '100%', display: 'block' }}
+      />
       <div className="corner-label tl">
-        <span className="dot" /> <span className="num">CONCEPT SIMULATION</span><span className="full-text"> · planned Bangalore corridor</span>
+        <span className="dot" aria-hidden="true" /> <span className="num">CONCEPT SIMULATION</span><span className="full-text"> · planned Bangalore corridor</span>
       </div>
-      <div className="corner-label tr">
-        <span className="num" ref={latRef}>34ms</span><span className="full-text"> · simulated latency</span> · &lt;50ms target
+      <div className="dlw-hero-stage-tr">
+        <MotionToggleButton
+          variant="stage"
+          paused={isPaused}
+          onToggle={handleToggleSimulation}
+          pauseLabel="Pause"
+          playLabel="Play"
+          pauseAriaLabel="Pause hero V2V traffic simulation"
+          playAriaLabel="Play hero V2V traffic simulation"
+        />
+        <div className="corner-label tr">
+          <span className="num" ref={latRef}>34ms</span><span className="full-text"> · simulated latency</span> · &lt;50ms target
+        </div>
       </div>
       <div className="corner-label bl"><span ref={countRef}>9 vehicles</span></div>
       <div className="corner-label br"><span className="full-text">Protocol v0.1 · </span>drv-mesh</div>
 
-      <div className="dlw-car-hud" ref={hud0Ref}>
+      <div className="dlw-car-hud" ref={hud0Ref} aria-hidden="true">
         <div className="id" ref={hud0IdRef}>DRV-A1</div>
         <div className="row">
           <span className="spd" ref={hud0SpdRef}>46 km/h</span> · <span className="int" ref={hud0IntRef}>Cruising</span>
         </div>
       </div>
-      <div className="dlw-car-hud" ref={hud1Ref}>
+      <div className="dlw-car-hud" ref={hud1Ref} aria-hidden="true">
         <div className="id" ref={hud1IdRef}>DRV-D4</div>
         <div className="row">
           <span className="spd" ref={hud1SpdRef}>58 km/h</span> · <span className="int" ref={hud1IntRef}>Cruising</span>
