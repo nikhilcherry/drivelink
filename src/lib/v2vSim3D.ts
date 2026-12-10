@@ -11,6 +11,9 @@ export interface SimOptions3D {
   speed: number;
   cameraMode: CameraMode;
   rideActive?: boolean;
+  ariaLabel?: string;
+  ariaDescribedBy?: string;
+  fallbackText?: string;
 }
 
 export interface RideChapterInfo {
@@ -203,7 +206,19 @@ export class V2VSimEngine3D {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.25;
-    container.appendChild(this.renderer.domElement);
+    const canvas = this.renderer.domElement;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute(
+      'aria-label',
+      opts.ariaLabel ?? 'Interactive 3D V2V highway traffic simulation',
+    );
+    if (opts.ariaDescribedBy) {
+      canvas.setAttribute('aria-describedby', opts.ariaDescribedBy);
+    }
+    canvas.textContent =
+      opts.fallbackText ??
+      'Interactive 3D V2V highway traffic simulation showing cooperative lane changes, gap negotiation, and live telemetry.';
+    container.appendChild(canvas);
 
     this.carBodyGeo = this.createCarBodyGeometry();
     this.carCabinGeo = this.createCarCabinGeometry();

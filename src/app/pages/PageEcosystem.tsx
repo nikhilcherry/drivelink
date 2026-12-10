@@ -19,8 +19,96 @@ import {
   Server,
   Filter,
 } from 'lucide-react';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
 import { InvestorCTA } from '../../sections/InvestorCTA';
 import { type Page } from '../../lib/nav';
+
+interface MatrixRow {
+  dimension: string;
+  legacy: string;
+  cv2x: string;
+  drivelink: string;
+}
+
+const MATRIX_ROWS: readonly MatrixRow[] = [
+  {
+    dimension: 'End-to-End Latency',
+    legacy: '800ms - 2,500ms (Cell Tower)',
+    cv2x: '100ms - 250ms (Unstructured)',
+    drivelink: '<50ms (Direct Zero-Hop Mesh)',
+  },
+  {
+    dimension: 'Data Transmitted',
+    legacy: 'Past GPS coordinate trace',
+    cv2x: 'Raw coordinates only',
+    drivelink: '1.5s Probabilistic Intent Cones',
+  },
+  {
+    dimension: 'Cellular Outage Resilience',
+    legacy: 'Fails completely (0% uptime)',
+    cv2x: 'Radio layer operates only',
+    drivelink: '100% Autonomous Peer Mesh',
+  },
+  {
+    dimension: 'Driver Privacy',
+    legacy: 'Central server logs VIN & trip',
+    cv2x: 'Fixed radio MAC address',
+    drivelink: 'Rotating Ed25519 Ephemeral IDs',
+  },
+  {
+    dimension: 'Multi-OEM Interoperability',
+    legacy: 'Walled gardens (OEM silos)',
+    cv2x: 'Hardware-only standard',
+    drivelink: 'Standardized Open Frame Spec (v0.1)',
+  },
+  {
+    dimension: 'Infrastructure Integration',
+    legacy: 'Unsynchronized cloud',
+    cv2x: 'Requires costly RSU upgrades',
+    drivelink: 'SPaT & Emergency Preemption Built-in',
+  },
+  {
+    dimension: 'Driver HUD Integration',
+    legacy: 'Heavy cloud lag',
+    cv2x: 'No native UI or mobile SDK',
+    drivelink: 'Sub-50ms React Native & AAOS HUD',
+  },
+];
+
+const MATRIX_COLUMNS: readonly DataTableColumn<MatrixRow>[] = [
+  {
+    key: 'dimension',
+    header: 'Architecture Dimension',
+    render: (row) => <strong>{row.dimension}</strong>,
+  },
+  {
+    key: 'legacy',
+    header: 'Legacy Cellular Telematics',
+    render: (row) => row.legacy,
+  },
+  {
+    key: 'cv2x',
+    header: 'Raw C-V2X Direct Radio',
+    render: (row) => row.cv2x,
+  },
+  {
+    key: 'drivelink',
+    header: (
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <span>DriveLink Unified Ecosystem</span>
+        <span className="dlw-matrix-chip">RECOMMENDED</span>
+      </div>
+    ),
+    headerClassName: 'highlight',
+    cellClassName: 'highlight',
+    render: (row) => (
+      <div className="dlw-matrix-cell-val">
+        <CheckCircle2 size={15} color="#22c55e" style={{ flexShrink: 0 }} aria-hidden="true" />
+        <strong>{row.drivelink}</strong>
+      </div>
+    ),
+  },
+];
 
 interface PageEcosystemProps {
   setPage: (page: Page) => void;
@@ -264,7 +352,7 @@ function PhoneCockpitWidget() {
         <div className="dlw-phone-body">
           {tab === 'radar' && (
             <div className="dlw-radar-view">
-              <svg className="radar-svg" viewBox="0 0 240 240" aria-label="360 degree proximity radar">
+              <svg className="radar-svg" viewBox="0 0 240 240" role="img" aria-label="360 degree proximity radar">
                 <defs>
                   <linearGradient id="dlwRadarSweep" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.35" />
@@ -594,7 +682,7 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
                   <div className="badge"><Radio size={14} /> Peer Mesh</div>
                   <span className="dlw-eco-arch-layer">L1</span>
                 </div>
-                <h4>Vehicle (V2V)</h4>
+                <h2>Vehicle (V2V)</h2>
                 <p>100Hz bus telemetry + 1.5s trajectory cones broadcasted in &lt;50ms over 802.11bd.</p>
                 <span className="arrow">View Protocol <ArrowRight size={14} style={{ marginLeft: 4 }} /></span>
               </div>
@@ -604,7 +692,7 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
                   <div className="badge"><Signal size={14} /> Roadside Node</div>
                   <span className="dlw-eco-arch-layer">L2</span>
                 </div>
-                <h4>Infrastructure (V2I)</h4>
+                <h2>Infrastructure (V2I)</h2>
                 <p>Smart traffic signals (SPaT), green-wave synchronization &amp; emergency vehicle preemption.</p>
                 <span className="arrow">View Protocol <ArrowRight size={14} style={{ marginLeft: 4 }} /></span>
               </div>
@@ -614,7 +702,7 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
                   <div className="badge"><Smartphone size={14} /> Mobile &amp; Web</div>
                   <span className="dlw-eco-arch-layer">L3</span>
                 </div>
-                <h4>Application Suite</h4>
+                <h2>Application Suite</h2>
                 <p>In-cabin driver HUD mobile SDKs, WebGL digital twins &amp; real-time cloud fleet telematics.</p>
                 <span className="arrow">View App Dev <ArrowRight size={14} style={{ marginLeft: 4 }} /></span>
               </div>
@@ -956,100 +1044,13 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
           </div>
 
           <div className="dlw-matrix-table-wrap">
-            <table className="dlw-matrix-table">
-              <thead>
-                <tr>
-                  <th>Architecture Dimension</th>
-                  <th>Legacy Cellular Telematics</th>
-                  <th>Raw C-V2X Direct Radio</th>
-                  <th className="highlight">
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <span>DriveLink Unified Ecosystem</span>
-                      <span className="dlw-matrix-chip">RECOMMENDED</span>
-                    </div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>End-to-End Latency</strong></td>
-                  <td>800ms - 2,500ms (Cell Tower)</td>
-                  <td>100ms - 250ms (Unstructured)</td>
-                  <td className="highlight">
-                    <div className="dlw-matrix-cell-val">
-                      <CheckCircle2 size={15} color="#22c55e" style={{ flexShrink: 0 }} />
-                      <strong>&lt;50ms (Direct Zero-Hop Mesh)</strong>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><strong>Data Transmitted</strong></td>
-                  <td>Past GPS coordinate trace</td>
-                  <td>Raw coordinates only</td>
-                  <td className="highlight">
-                    <div className="dlw-matrix-cell-val">
-                      <CheckCircle2 size={15} color="#22c55e" style={{ flexShrink: 0 }} />
-                      <strong>1.5s Probabilistic Intent Cones</strong>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><strong>Cellular Outage Resilience</strong></td>
-                  <td>Fails completely (0% uptime)</td>
-                  <td>Radio layer operates only</td>
-                  <td className="highlight">
-                    <div className="dlw-matrix-cell-val">
-                      <CheckCircle2 size={15} color="#22c55e" style={{ flexShrink: 0 }} />
-                      <strong>100% Autonomous Peer Mesh</strong>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><strong>Driver Privacy</strong></td>
-                  <td>Central server logs VIN &amp; trip</td>
-                  <td>Fixed radio MAC address</td>
-                  <td className="highlight">
-                    <div className="dlw-matrix-cell-val">
-                      <CheckCircle2 size={15} color="#22c55e" style={{ flexShrink: 0 }} />
-                      <strong>Rotating Ed25519 Ephemeral IDs</strong>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><strong>Multi-OEM Interoperability</strong></td>
-                  <td>Walled gardens (OEM silos)</td>
-                  <td>Hardware-only standard</td>
-                  <td className="highlight">
-                    <div className="dlw-matrix-cell-val">
-                      <CheckCircle2 size={15} color="#22c55e" style={{ flexShrink: 0 }} />
-                      <strong>Standardized Open Frame Spec (v0.1)</strong>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><strong>Infrastructure Integration</strong></td>
-                  <td>Unsynchronized cloud</td>
-                  <td>Requires costly RSU upgrades</td>
-                  <td className="highlight">
-                    <div className="dlw-matrix-cell-val">
-                      <CheckCircle2 size={15} color="#22c55e" style={{ flexShrink: 0 }} />
-                      <strong>SPaT &amp; Emergency Preemption Built-in</strong>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><strong>Driver HUD Integration</strong></td>
-                  <td>Heavy cloud lag</td>
-                  <td>No native UI or mobile SDK</td>
-                  <td className="highlight">
-                    <div className="dlw-matrix-cell-val">
-                      <CheckCircle2 size={15} color="#22c55e" style={{ flexShrink: 0 }} />
-                      <strong>Sub-50ms React Native &amp; AAOS HUD</strong>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <DataTable
+              className="dlw-matrix-table"
+              caption="Architectural comparison between legacy cellular telematics, raw C-V2X direct radio, and DriveLink Unified Ecosystem"
+              columns={MATRIX_COLUMNS}
+              rows={MATRIX_ROWS}
+              getRowKey={(row) => row.dimension}
+            />
           </div>
         </div>
       </section>

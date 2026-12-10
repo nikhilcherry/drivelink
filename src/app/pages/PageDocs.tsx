@@ -1,10 +1,13 @@
 'use client';
+import Link from 'next/link';
 import {
   Cpu, Radio, Brain, ShieldAlert, GitBranch, Boxes, Workflow, Gauge,
   Database, Network, ArrowRight, FlaskConical, Car, RadioTower,
 } from 'lucide-react';
 import { Reveal, RevealGroup, RevealItem } from '../../components/anim/Reveal';
 import { CountUp } from '../../components/anim/CountUp';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { hrefFor, useSiteBase } from '../../lib/nav';
 import { RepoShowcase, type RepoStatsMap } from '../../sections/RepoShowcase';
 import { InvestorCTA } from '../../sections/InvestorCTA';
 
@@ -56,7 +59,22 @@ const roadmap = [
   { phase: 'Phase 5', title: 'OEM SDK & fleet analytics', status: 'Planned', body: 'Per-vehicle licensing on top of existing ADAS stacks, with fleet APIs and cross-OEM cooperation studies.' },
 ];
 
+const featureColumns: readonly DataTableColumn<(typeof features)[number]>[] = [
+  { key: 'name', header: 'Feature', render: (f) => <code>{f.name}</code> },
+  { key: 'type', header: 'Type', render: (f) => f.type },
+  { key: 'range', header: 'Range', render: (f) => f.range },
+  { key: 'desc', header: 'Meaning', render: (f) => f.desc },
+];
+
+const modelColumns: readonly DataTableColumn<(typeof models)[number]>[] = [
+  { key: 'name', header: 'Model', render: (m) => <b>{m.name}</b> },
+  { key: 'file', header: 'Artifact', render: (m) => <code>{m.file}</code> },
+  { key: 'out', header: 'Decision', render: (m) => m.out },
+  { key: 'train', header: 'Trained on', render: (m) => m.train },
+];
+
 export function PageDocs({ setPage, repoStats }: Props) {
+  const siteBase = useSiteBase();
   return (
     <main className="dlw-docs">
       {/* ---------- Hero ---------- */}
@@ -163,20 +181,14 @@ export function PageDocs({ setPage, repoStats }: Props) {
             </Reveal>
 
             <Reveal direction="left" className="dlw-doc-tablewrap">
-              <div className="dlw-doc-tabletitle"><Database size={14} /> Feature vector · 5 dimensions</div>
-              <table className="dlw-doc-table">
-                <thead><tr><th>Feature</th><th>Type</th><th>Range</th><th>Meaning</th></tr></thead>
-                <tbody>
-                  {features.map((f) => (
-                    <tr key={f.name}>
-                      <td><code>{f.name}</code></td>
-                      <td>{f.type}</td>
-                      <td>{f.range}</td>
-                      <td>{f.desc}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="dlw-doc-tabletitle"><Database size={14} aria-hidden="true" /> Feature vector · 5 dimensions</div>
+              <DataTable
+                className="dlw-doc-table"
+                caption="Feature vector input dimensions for DriveLink decision models"
+                columns={featureColumns}
+                rows={features}
+                getRowKey={(f) => f.name}
+              />
             </Reveal>
           </div>
         </div>
@@ -215,7 +227,7 @@ export function PageDocs({ setPage, repoStats }: Props) {
 
           <Reveal className="dlw-doc-note" direction="up">
             Want to feel it rather than read it? The{' '}
-            <button className="dlw-doc-link" onClick={() => setPage('product')}>live in-browser playground</button>
+            <Link className="dlw-doc-link" href={`${siteBase}${hrefFor('product')}`}>live in-browser playground</Link>
             {' '}runs the same car-following, negotiated lane changes, merge gate and conflict heatmap, client-side.
           </Reveal>
         </div>
@@ -311,19 +323,13 @@ export function PageDocs({ setPage, repoStats }: Props) {
             sub="All three are RandomForest classifiers taking the same 5 features and outputting a binary act / don't-act decision plus a calibrated confidence." />
 
           <Reveal className="dlw-doc-tablewrap" direction="up">
-            <table className="dlw-doc-table">
-              <thead><tr><th>Model</th><th>Artifact</th><th>Decision</th><th>Trained on</th></tr></thead>
-              <tbody>
-                {models.map((m) => (
-                  <tr key={m.name}>
-                    <td><b>{m.name}</b></td>
-                    <td><code>{m.file}</code></td>
-                    <td>{m.out}</td>
-                    <td>{m.train}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              className="dlw-doc-table"
+              caption="DriveLink RandomForest decision models and training objectives"
+              columns={modelColumns}
+              rows={models}
+              getRowKey={(m) => m.name}
+            />
           </Reveal>
 
           <RevealGroup className="dlw-doc-cards3">

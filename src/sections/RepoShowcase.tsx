@@ -139,15 +139,21 @@ function RepoCard({ repo, index, cached }: { repo: RepoMeta; index: number; cach
   return (
     <Reveal direction="up" delay={index * 0.08} className="dlw-repo-card">
       <div className="dlw-repo-head">
-        <div className="dlw-repo-ic"><Code2 size={20} color="#0F4C81" /></div>
+        <div className="dlw-repo-ic"><Code2 size={20} color="#0F4C81" aria-hidden="true" /></div>
         <div>
           <h3>{repo.title}</h3>
           <a className="dlw-repo-slug" href={url} target="_blank" rel="noreferrer">
             {repo.owner}/{repo.name}
           </a>
         </div>
-        <a className="dlw-repo-open" href={url} target="_blank" rel="noreferrer" aria-label="Open on GitHub">
-          <ExternalLink size={16} />
+        <a
+          className="dlw-repo-open"
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Open ${repo.title} on GitHub`}
+        >
+          <ExternalLink size={16} aria-hidden="true" />
         </a>
       </div>
 
@@ -156,10 +162,26 @@ function RepoCard({ repo, index, cached }: { repo: RepoMeta; index: number; cach
       <LangBar langs={langs} />
 
       <div className="dlw-repo-stats">
-        <span><Star size={14} /> {live?.stars ?? cached?.stars ?? '—'}</span>
-        <span><GitFork size={14} /> {live?.forks ?? cached?.forks ?? '—'}</span>
-        <span><CircleDot size={14} /> {live?.issues ?? cached?.issues ?? '—'}</span>
-        <span><GitCommitHorizontal size={14} /> {timeAgo(live?.pushedAt ?? cached?.pushedAt ?? null)}</span>
+        <span>
+          <Star size={14} aria-hidden="true" />
+          <span className="dlw-sr-only">Stars: </span>
+          {live?.stars ?? cached?.stars ?? '—'}
+        </span>
+        <span>
+          <GitFork size={14} aria-hidden="true" />
+          <span className="dlw-sr-only">Forks: </span>
+          {live?.forks ?? cached?.forks ?? '—'}
+        </span>
+        <span>
+          <CircleDot size={14} aria-hidden="true" />
+          <span className="dlw-sr-only">Open issues: </span>
+          {live?.issues ?? cached?.issues ?? '—'}
+        </span>
+        <span>
+          <GitCommitHorizontal size={14} aria-hidden="true" />
+          <span className="dlw-sr-only">Last pushed: </span>
+          {timeAgo(live?.pushedAt ?? cached?.pushedAt ?? null)}
+        </span>
       </div>
 
       <ul className="dlw-repo-features">
@@ -170,14 +192,14 @@ function RepoCard({ repo, index, cached }: { repo: RepoMeta; index: number; cach
 
       <div className="dlw-repo-foot">
         <div className="dlw-repo-contribs">
-          <Users size={13} />
+          <Users size={13} aria-hidden="true" />
           {repo.contributors.map((c) => (
             <img key={c} src={`https://github.com/${c}.png?size=48`} alt={c} title={c} width={48} height={48} loading="lazy" decoding="async" />
           ))}
           <span className="dlw-repo-branch">{repo.branch}</span>
         </div>
         <a className="dlw-repo-cta" href={url} target="_blank" rel="noreferrer">
-          View source <ExternalLink size={13} />
+          View source<span className="dlw-sr-only"> for {repo.title}</span> <ExternalLink size={13} aria-hidden="true" />
         </a>
       </div>
     </Reveal>
