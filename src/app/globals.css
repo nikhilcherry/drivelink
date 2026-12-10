@@ -52,12 +52,15 @@ svg text[font-family*="monospace"] { font-family: var(--mono); }
   --fg1: #111827;
   --fg2: #4b5563;
   /* --fg3/--fg4 are AA-checked against the light surfaces they run on;
-     the dark bands use explicit rgba(255,255,255,a) instead. */
+     --fg-dark-muted/--fg-dark-accent-muted are AA-checked against dark panels. */
   --fg3: #5d636e;
-  --fg4: #6b7280;
+  --fg4: #59606d;
+  --fg-dark-muted: rgba(255,255,255,0.72);
+  --fg-dark-accent-muted: #93c5fd;
   --container: 1240px;
   --line: 1px solid rgba(15,76,129,0.08);
   --line-strong: 1px solid rgba(15,76,129,0.18);
+  --border-control: 1px solid #64748b;
   /* JetBrains Mono is self-hosted (layout.tsx). ui-monospace used to come first,
      so every label rendered in a different face per OS: SF Mono, Consolas, DejaVu. */
   --mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -888,7 +891,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
 .dlw-stat { padding: 32px 28px; border-left: 1px solid rgba(255,255,255,0.08); }
 .dlw-stat:first-child { border-left: none; }
-.dlw-stat .label { font-family: var(--mono); font-size: var(--label-size); font-weight: 500; text-transform: uppercase; letter-spacing: var(--label-tracking); color: rgba(96,165,250,0.7); margin-bottom: 18px; }
+.dlw-stat .label { font-family: var(--mono); font-size: var(--label-size); font-weight: 500; text-transform: uppercase; letter-spacing: var(--label-tracking); color: var(--fg-dark-accent-muted); margin-bottom: 18px; }
 .dlw-stat .value { font-size: clamp(2.5rem, 4.5vw, 4rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1; color: #fff; display: flex; align-items: baseline; gap: 6px; }
 .dlw-stat .value .unit { font-size: 0.35em; font-weight: 500; color: rgba(255,255,255,0.62); }
 .dlw-stat .caption { font-size: 13px; color: rgba(255,255,255,0.62); margin-top: 10px; line-height: 1.5; }
@@ -1002,7 +1005,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-roadmap::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 56px 56px; pointer-events: none; mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 60%, transparent 100%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 60%, transparent 100%); }
 .dlw-roadmap-head { max-width: 880px; margin: 0 auto 100px; text-align: center; position: relative; }
 .dlw-roadmap-display { font-size: clamp(3.6rem, 9vw, 8rem); font-weight: 900; letter-spacing: -0.045em; line-height: 0.92; text-transform: uppercase; margin: 16px 0 14px; color: #fff; }
-.dlw-roadmap-sub { font-family: var(--mono); font-size: var(--label-size); letter-spacing: var(--label-tracking); text-transform: uppercase; color: rgba(96,165,250,0.6); }
+.dlw-roadmap-sub { font-family: var(--mono); font-size: var(--label-size); letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--fg-dark-accent-muted); }
 .dlw-roadmap-timeline { position: relative; max-width: 1240px; margin: 0 auto; }
 .dlw-roadmap-axis { position: absolute; left: 50%; transform: translateX(-50%); top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.06); }
 .dlw-roadmap-axis-fill { position: absolute; top: 0; left: 0; right: 0; background: linear-gradient(180deg, #3b82f6, #1e3a8a); transition: height 100ms linear; }
@@ -1036,7 +1039,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-roadmap-node.current::after { content: ""; position: absolute; inset: -4px; border-radius: 999px; border: 1.5px solid rgba(59,130,246,0.55); animation: dlw-ping 2.4s cubic-bezier(0,0,0.2,1) infinite; }
 
 .dlw-roadmap-card .head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin-bottom: 18px; padding-right: 56px; }
-.dlw-roadmap-card .date { font-family: var(--mono); font-size: var(--label-size); text-transform: uppercase; letter-spacing: var(--label-tracking); color: rgba(96,165,250,0.65); font-weight: 600; }
+.dlw-roadmap-card .date { font-family: var(--mono); font-size: var(--label-size); text-transform: uppercase; letter-spacing: var(--label-tracking); color: var(--fg-dark-accent-muted); font-weight: 600; }
 .dlw-roadmap-card .status-pill { font-family: var(--mono); font-size: var(--tag-size); font-weight: 700; text-transform: uppercase; letter-spacing: var(--tag-tracking); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 .dlw-roadmap-card .status-pill.done { background: rgba(34,197,94,0.14); color: #4ade80; }
 .dlw-roadmap-card .status-pill.current { background: rgba(59,130,246,0.18); color: #60a5fa; }
@@ -2036,7 +2039,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-rost-card:hover { transform: translateY(-4px); border-color: rgba(15,76,129,0.32); box-shadow: 0 24px 44px -22px rgba(15,76,129,0.3); }
 .dlw-rost-card:hover::before { opacity: 1; }
 
-.dlw-rost-coord { position: absolute; top: 16px; right: 16px; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; color: rgba(15,76,129,0.32); }
+.dlw-rost-coord { position: absolute; top: 16px; right: 16px; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; color: rgba(15,76,129,0.78); }
 .dlw-rost-card.is-horizontal .dlw-rost-coord { position: static; margin-bottom: 8px; display: inline-block; }
 
 .dlw-rost-node {
@@ -2128,13 +2131,13 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-label .opt { font-weight: 400; color: var(--fg4); margin-left: 5px; }
 .dlw-input, .dlw-textarea {
   width: 100%; padding: 12px 14px; border-radius: 12px;
-  background: rgba(255,255,255,0.7); border: var(--line-strong);
+  background: rgba(255,255,255,0.7); border: var(--border-control);
   font-family: inherit; font-size: 15px; color: var(--fg1);
   transition: border-color .2s, box-shadow .2s, background .2s;
 }
 .dlw-textarea { resize: vertical; min-height: 96px; line-height: 1.55; }
 .dlw-input::placeholder, .dlw-textarea::placeholder { color: var(--fg4); }
-.dlw-input:hover, .dlw-textarea:hover { border-color: rgba(15,76,129,0.3); }
+.dlw-input:hover, .dlw-textarea:hover { border-color: rgba(15,76,129,0.72); }
 .dlw-input:focus-visible, .dlw-textarea:focus-visible {
   outline: none; background: #fff;
   border-color: var(--drive-blue); box-shadow: 0 0 0 3px rgba(15,76,129,0.16);
@@ -2164,10 +2167,10 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-choice-body {
   display: flex; flex-direction: column; gap: 4px;
   padding: 16px 18px; border-radius: 14px;
-  background: rgba(255,255,255,0.6); border: var(--line-strong);
+  background: rgba(255,255,255,0.6); border: var(--border-control);
   transition: border-color .2s, background .2s, box-shadow .2s, transform .2s var(--ease-out);
 }
-.dlw-choice:hover .dlw-choice-body { border-color: rgba(15,76,129,0.3); transform: translateY(-1px); }
+.dlw-choice:hover .dlw-choice-body { border-color: rgba(15,76,129,0.72); transform: translateY(-1px); }
 .dlw-choice input:checked + .dlw-choice-body {
   border-color: var(--drive-blue); background: rgba(15,76,129,0.07);
   box-shadow: inset 0 0 0 1px var(--drive-blue);
@@ -2182,10 +2185,10 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-dropzone {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 30px 24px; border-radius: 16px; text-align: center; cursor: pointer;
-  border: 1.5px dashed rgba(15,76,129,0.28); background: rgba(255,255,255,0.5);
+  border: var(--border-control); border-width: 1.5px; border-style: dashed; background: rgba(255,255,255,0.5);
   transition: border-color .2s, background .2s;
 }
-.dlw-dropzone:hover { border-color: rgba(15,76,129,0.5); background: rgba(15,76,129,0.03); }
+.dlw-dropzone:hover { border-color: rgba(15,76,129,0.72); background: rgba(15,76,129,0.03); }
 .dlw-dropzone.is-dragging { border-color: var(--drive-blue); background: rgba(15,76,129,0.07); }
 .dlw-dropzone.has-file { border-style: solid; border-color: var(--drive-blue); background: rgba(15,76,129,0.05); }
 .dlw-dropzone.has-error { border-color: #dc2626; }
@@ -2342,7 +2345,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
-  color: rgba(15, 76, 129, 0.45);
+  color: var(--drive-blue);
   background: rgba(15, 76, 129, 0.05);
   border: 1px solid rgba(15, 76, 129, 0.1);
   padding: 2px 6px;
@@ -2938,7 +2941,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   gap: 10px;
   flex-wrap: wrap;
 }
-.dlw-console-stream .stream-row .time { color: rgba(255, 255, 255, 0.45); }
+.dlw-console-stream .stream-row .time { color: var(--fg-dark-muted); }
 .dlw-console-stream .stream-row .tag.blue { color: #38bdf8; }
 .dlw-console-stream .stream-row .tag.green { color: #4ade80; }
 .dlw-console-stream .stream-row .tag.purple { color: #c084fc; }

@@ -32,7 +32,7 @@
 /* ------------------------------------------------------------------ shared */
 .dlk-input {
   width: 100%; padding: 12px 14px; border-radius: 11px;
-  background: #fff; border: var(--line-strong);
+  background: #fff; border: var(--border-control);
   font-family: inherit; font-size: 15px; color: var(--fg1);
   transition: border-color .18s, box-shadow .18s;
 }
@@ -81,13 +81,13 @@
 .dlk-tab {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 7px 13px; border-radius: 999px; cursor: pointer;
-  background: transparent; border: var(--line-strong);
+  background: transparent; border: var(--border-control);
   font-family: inherit; font-size: 13px; font-weight: 500; color: var(--fg2);
   transition: background .18s, border-color .18s, color .18s;
 }
-.dlk-tab:hover { border-color: rgba(15, 76, 129, 0.32); color: var(--fg1); }
+.dlk-tab:hover { border-color: rgba(15, 76, 129, 0.72); color: var(--fg1); }
 .dlk-tab[aria-selected="true"] { background: var(--drive-blue); border-color: var(--drive-blue); color: #fff; }
-.dlk-tab-n { font-family: var(--mono); font-size: 11px; opacity: .75; }
+.dlk-tab-n { font-family: var(--mono); font-size: 11px; }
 
 /* ------------------------------------------------------------- two-pane app */
 .dlk-body { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; padding: 16px 22px 40px; align-items: start; }
@@ -112,7 +112,7 @@
   font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
 }
 .dlk-pill-new         { background: rgba(15, 76, 129, 0.1);  color: var(--drive-blue); }
-.dlk-pill-shortlisted { background: rgba(217, 119, 6, 0.12); color: #b45309; }
+.dlk-pill-shortlisted { background: rgba(217, 119, 6, 0.12); color: #92400e; }
 .dlk-pill-completed   { background: rgba(5, 150, 105, 0.12); color: #047857; }
 .dlk-pill-selected    { background: rgba(109, 40, 217, 0.12); color: #6d28d9; }
 .dlk-pill-rejected    { background: rgba(107, 114, 128, 0.14); color: #4b5563; }

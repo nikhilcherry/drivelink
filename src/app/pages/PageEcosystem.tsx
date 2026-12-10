@@ -283,9 +283,9 @@ function PhoneCockpitWidget() {
                 <circle cx="120" cy="120" r="35" fill="none" stroke="rgba(56, 189, 248, 0.3)" strokeWidth="1" />
                 
                 {/* Distance markers */}
-                <text x="120" y="16" fill="rgba(255,255,255,0.4)" fontSize="8" textAnchor="middle" fontFamily="monospace">150m</text>
-                <text x="120" y="52" fill="rgba(255,255,255,0.4)" fontSize="8" textAnchor="middle" fontFamily="monospace">100m</text>
-                <text x="120" y="87" fill="rgba(255,255,255,0.4)" fontSize="8" textAnchor="middle" fontFamily="monospace">50m</text>
+                <text x="120" y="16" fill="var(--fg-dark-muted)" fontSize="8" textAnchor="middle" fontFamily="monospace">150m</text>
+                <text x="120" y="52" fill="var(--fg-dark-muted)" fontSize="8" textAnchor="middle" fontFamily="monospace">100m</text>
+                <text x="120" y="87" fill="var(--fg-dark-muted)" fontSize="8" textAnchor="middle" fontFamily="monospace">50m</text>
 
                 {/* Host Vehicle */}
                 <circle cx="120" cy="120" r="7" fill="#38bdf8" />

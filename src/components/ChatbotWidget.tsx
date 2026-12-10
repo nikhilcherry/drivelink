@@ -12,9 +12,9 @@ interface Message {
   content: string;
 }
 
-function formatMessage(text: string) {
+function formatMessage(text: string, role: Message['role'] = 'model') {
   if (!text) return '';
-  return <span dangerouslySetInnerHTML={{ __html: formatMessageHtml(text) }} />;
+  return <span dangerouslySetInnerHTML={{ __html: formatMessageHtml(text, role) }} />;
 }
 
 import { getChatbotResponse } from '../lib/chatbotKnowledge';
@@ -183,7 +183,7 @@ export default function ChatbotWidget() {
                   e.stopPropagation();
                   setShowTooltip(false);
                 }}
-                className="text-zinc-400 hover:text-zinc-600 transition-colors p-0.5 rounded cursor-pointer"
+                className="text-zinc-600 hover:text-zinc-800 transition-colors p-0.5 rounded cursor-pointer"
                 aria-label="Dismiss notification"
               >
                 <X size={13} />
@@ -277,7 +277,7 @@ export default function ChatbotWidget() {
                   setIsOpen(false);
                   launcherRef.current?.focus();
                 }}
-                className="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-400 hover:text-zinc-700 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 transition-colors cursor-pointer"
                 aria-label="Close chat"
               >
                 <X size={18} />
@@ -299,7 +299,7 @@ export default function ChatbotWidget() {
                     message.role === 'user' ? "ml-auto items-end" : "mr-auto items-start"
                   )}
                 >
-                  <div className="text-[9px] font-mono text-zinc-400 uppercase px-1">
+                  <div className="text-[9px] font-mono text-zinc-600 uppercase px-1">
                     {message.role === 'user' ? 'YOU' : 'LYRA'}
                   </div>
                   <div
@@ -310,10 +310,10 @@ export default function ChatbotWidget() {
                         : "bg-white text-zinc-800 border border-zinc-200/80 rounded-tl-none font-normal"
                     )}
                   >
-                    {formatMessage(message.content)}
+                    {formatMessage(message.content, message.role)}
                   </div>
                   {message.role === 'model' && i > 0 && (
-                    <div className="flex items-center gap-1.5 px-1 pt-0.5 text-zinc-400">
+                    <div className="flex items-center gap-1.5 px-1 pt-0.5 text-zinc-600">
                       <button
                         type="button"
                         onClick={() => handleFeedback(i, 'positive')}
@@ -339,7 +339,7 @@ export default function ChatbotWidget() {
                         <ThumbsDown size={11} />
                       </button>
                       {feedbackMap[i] && (
-                        <span className="text-[9.5px] text-zinc-400 italic">
+                        <span className="text-[9.5px] text-zinc-600 italic">
                           {feedbackMap[i] === 'positive' ? 'Thanks for the feedback!' : 'Noted, we will improve this!'}
                         </span>
                       )}
@@ -349,7 +349,7 @@ export default function ChatbotWidget() {
               ))}
               {isLoading && (
                 <div className="flex flex-col max-w-[85%] space-y-1 mr-auto items-start">
-                  <div className="text-[9px] font-mono text-zinc-400 uppercase px-1">LYRA</div>
+                  <div className="text-[9px] font-mono text-zinc-600 uppercase px-1">LYRA</div>
                   <div className="px-3.5 py-2.5 rounded-2xl text-xs bg-white border border-zinc-200/80 rounded-tl-none flex items-center gap-2">
                     <span className="flex gap-1.5 py-0.5">
                       <span className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
@@ -393,7 +393,7 @@ export default function ChatbotWidget() {
                   onChange={(e) => setInputValue(e.target.value)}
                   placeholder="Ask Lyra about V2V, Ecosystem, Hiring..."
                   aria-label="Ask Lyra a question"
-                  className="flex-1 bg-white border border-zinc-200 rounded-xl px-3.5 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-[#0f4c81] focus:ring-1 focus:ring-[#0f4c81]/20 transition-all font-sans"
+                  className="flex-1 bg-white border border-zinc-500 rounded-xl px-3.5 py-2 text-xs text-zinc-900 placeholder-zinc-500 focus:outline-none focus:border-[#0f4c81] focus:ring-1 focus:ring-[#0f4c81]/20 transition-all font-sans"
                   disabled={isLoading}
                 />
                 <button

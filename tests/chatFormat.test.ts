@@ -79,4 +79,16 @@ describe('formatting', () => {
     expect(formatMessageHtml('**unclosed bold')).toBe('**unclosed bold');
     expect(formatMessageHtml('`unclosed code')).toBe('`unclosed code');
   });
+
+  it('uses dark-on-light styles for model role inline code and links', () => {
+    const html = formatMessageHtml('Check `V2V_INTENT` on [ecosystem](/ecosystem)', 'model');
+    expect(html).toContain('<code class="bg-black/5 text-[#0f4c81] px-1 py-0.5 rounded text-xs font-mono">V2V_INTENT</code>');
+    expect(html).toContain('<a href="/ecosystem" class="text-[#0f4c81] font-semibold underline underline-offset-2">ecosystem</a>');
+  });
+
+  it('uses high-contrast light styles for user role inline code and links', () => {
+    const html = formatMessageHtml('Does `V2V_INTENT` link to [hiring](/hiring)?', 'user');
+    expect(html).toContain('<code class="bg-white/16 text-white px-1 py-0.5 rounded text-xs font-mono">V2V_INTENT</code>');
+    expect(html).toContain('<a href="/hiring" class="text-white font-semibold underline underline-offset-2">hiring</a>');
+  });
 });
