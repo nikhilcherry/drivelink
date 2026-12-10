@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DESK_ENDPOINT } from '../../lib/supabase';
+import { LiveMessage } from '../../components/ui/LiveMessage';
 import './desk.css';
 
 /**
@@ -193,7 +194,9 @@ export function DeskClient() {
   if (phase === 'loading') {
     return (
       <div className="dlk">
-        <div className="dlk-gate"><p className="dlk-gate-sub">Loading…</p></div>
+        <div className="dlk-gate">
+          <LiveMessage as="p" variant="status" className="dlk-gate-sub">Loading…</LiveMessage>
+        </div>
       </div>
     );
   }
@@ -260,11 +263,13 @@ export function DeskClient() {
 
       <div className="dlk-body">
         <div className="dlk-list">
-          {visible.length === 0 && (
-            <p className="dlk-empty">
-              {apps.length === 0 ? 'No applications yet.' : 'Nothing matches that filter.'}
-            </p>
-          )}
+          <LiveMessage as="p" variant="status" className="dlk-empty">
+            {visible.length === 0
+              ? apps.length === 0
+                ? 'No applications yet.'
+                : 'Nothing matches that filter.'
+              : ''}
+          </LiveMessage>
           {visible.map((a) => (
             <button
               key={a.id}
@@ -319,22 +324,28 @@ function Gate({
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError);
+  const [errorKey, setErrorKey] = useState(0);
 
   const isSetup = mode === 'setup';
+
+  function reportError(message: string) {
+    setError(message);
+    setErrorKey((k) => k + 1);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     if (isSetup) {
-      if (password.length < 10) return setError('Use at least 10 characters.');
-      if (password !== confirm) return setError('The two passwords don’t match.');
+      if (password.length < 10) return reportError('Use at least 10 characters.');
+      if (password !== confirm) return reportError('The two passwords don’t match.');
     }
     setBusy(true);
     try {
       const d = await call(isSetup ? 'setup' : 'login', { password });
       await onIn(d.token);
     } catch (err) {
-      setError(errText(err));
+      reportError(errText(err));
       setBusy(false);
     }
   }
@@ -391,7 +402,9 @@ function Gate({
               aria-label="Confirm password"
             />
           )}
-          {error && <p className="dlk-error">{error}</p>}
+          <LiveMessage as="p" variant="alert" className="dlk-error" announcementKey={errorKey}>
+            {error}
+          </LiveMessage>
           <button className="dlk-btn dlk-btn-primary" type="submit" disabled={busy || !password}>
             {busy ? 'Checking…' : isSetup ? 'Set password & open desk' : 'Open desk'}
           </button>
@@ -418,9 +431,15 @@ function Detail({
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const [errorKey, setErrorKey] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const dirty = remarks !== (app.remarks ?? '');
+
+  function reportError(message: string) {
+    setError(message);
+    setErrorKey((k) => k + 1);
+  }
 
   async function run(action: string, payload: Record<string, unknown>) {
     setBusy(true);
@@ -431,7 +450,7 @@ function Detail({
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {
-      setError(errText(e));
+      reportError(errText(e));
     } finally {
       setBusy(false);
     }
@@ -444,7 +463,7 @@ function Detail({
       const d = await api('resume_url', { id: app.id });
       window.open(String(d.url), '_blank', 'noopener,noreferrer');
     } catch (e) {
-      setError(errText(e));
+      reportError(errText(e));
     } finally {
       setBusy(false);
     }
@@ -521,7 +540,9 @@ function Detail({
           >
             {busy ? 'Saving…' : 'Save notes'}
           </button>
-          {saved && !dirty && <span className="dlk-saved">Saved</span>}
+          <LiveMessage as="span" variant="status" className="dlk-saved">
+            {saved && !dirty ? 'Saved' : ''}
+          </LiveMessage>
         </div>
       </div>
 
@@ -545,7 +566,7 @@ function Detail({
                 onClick={async () => {
                   setBusy(true);
                   try { await api('delete', { id: app.id }); onDelete(app.id); }
-                  catch (e) { setError(errText(e)); setBusy(false); }
+                  catch (e) { reportError(errText(e)); setBusy(false); }
                 }}
               >
                 Really delete — this can’t be undone
@@ -567,7 +588,9 @@ function Detail({
         )}
       </div>
 
-      {error && <p className="dlk-error" style={{ marginTop: 14 }}>{error}</p>}
+      <LiveMessage as="p" variant="alert" className="dlk-error" style={{ marginTop: 14 }} announcementKey={errorKey}>
+        {error}
+      </LiveMessage>
     </div>
   );
 }
@@ -604,6 +627,12 @@ function ChangePassword({
   const [next, setNext] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [errorKey, setErrorKey] = useState(0);
+
+  function reportError(message: string) {
+    setError(message);
+    setErrorKey((k) => k + 1);
+  }
 
   return (
     <div style={{ padding: '16px 22px 0' }}>
@@ -613,13 +642,13 @@ function ChangePassword({
         onSubmit={async (e) => {
           e.preventDefault();
           setError('');
-          if (next.length < 10) return setError('Use at least 10 characters.');
+          if (next.length < 10) return reportError('Use at least 10 characters.');
           setBusy(true);
           try {
             const d = await api('change_password', { current, next });
             onDone(String(d.token));
           } catch (err) {
-            setError(errText(err));
+            reportError(errText(err));
             setBusy(false);
           }
         }}
@@ -639,7 +668,9 @@ function ChangePassword({
             autoComplete="new-password" aria-label="New password"
             value={next} onChange={(e) => setNext(e.target.value)}
           />
-          {error && <p className="dlk-error">{error}</p>}
+          <LiveMessage as="p" variant="alert" className="dlk-error" announcementKey={errorKey}>
+            {error}
+          </LiveMessage>
           <button className="dlk-btn dlk-btn-primary" type="submit" disabled={busy || !current || !next}>
             {busy ? 'Changing…' : 'Change password'}
           </button>
