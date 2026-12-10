@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { useMotionPreference } from '../../context/MotionPreferenceContext';
 
 /**
  * Site-wide scroll reveal. One IntersectionObserver fades + lifts existing
@@ -82,10 +83,11 @@ function getStaggerConfig(variant: string): { base: number; step: number; max: n
 
 export function RevealOnScroll() {
   const pathname = usePathname();
+  const { isReducedMotion } = useMotionPreference();
   const ioRef = useRef<IntersectionObserver | null>(null);
 
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = isReducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const raf = requestAnimationFrame(() => {
       const els = Array.from(document.querySelectorAll<HTMLElement>(SELECTORS))
@@ -146,7 +148,7 @@ export function RevealOnScroll() {
       ioRef.current?.disconnect();
       ioRef.current = null;
     };
-  }, [pathname]);
+  }, [pathname, isReducedMotion]);
 
   return null;
 }

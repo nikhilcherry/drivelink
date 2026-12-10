@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { useMotionPreference } from '../../context/MotionPreferenceContext';
 
 /**
  * Pointer-reactive effects, applied site-wide without per-component wiring:
@@ -24,9 +25,10 @@ const MAGNETIC_SELECTOR = ['.dlw-btn-primary', '.dlw-btn-dark', '.dlw-nav-pill']
 
 export function PointerFX() {
   const pathname = usePathname();
+  const { isReducedMotion } = useMotionPreference();
 
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = isReducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fine = window.matchMedia('(pointer: fine)').matches;
     if (reduce || !fine) return;
 
@@ -109,7 +111,7 @@ export function PointerFX() {
     });
 
     return () => { cancelAnimationFrame(setup); cleanups.forEach((fn) => fn()); };
-  }, [pathname]);
+  }, [pathname, isReducedMotion]);
 
   return null;
 }

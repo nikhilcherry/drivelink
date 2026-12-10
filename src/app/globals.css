@@ -3012,3 +3012,286 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-matrix-table tr:last-child td {
   border-bottom: none;
 }
+
+/* ============================================================
+   GLOBAL & LOCAL MOTION CONTROLS (WCAG 2.2 SC 2.2.2)
+   ============================================================ */
+.dlw-nav-right {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.dlw-motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dlw-motion-toggle:focus-visible {
+  outline: 2px solid var(--drive-blue);
+  outline-offset: 2px;
+}
+
+.dlw-motion-toggle-icon {
+  flex-shrink: 0;
+}
+.dlw-hero-stage .dlw-motion-toggle-icon {
+  width: 11px;
+  height: 11px;
+}
+
+/* Header pill button matching DriveLink frosted aesthetic */
+.dlw-motion-toggle--header {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(15, 76, 129, 0.16);
+  color: var(--drive-blue);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 2px 6px rgba(15, 76, 129, 0.06);
+}
+.dlw-motion-toggle--header:hover {
+  background: #ffffff;
+  border-color: rgba(15, 76, 129, 0.32);
+}
+.dlw-motion-toggle--header.is-paused {
+  background: rgba(15, 76, 129, 0.08);
+  border-color: rgba(15, 76, 129, 0.34);
+  font-weight: 600;
+}
+
+/* Mobile drawer motion toggle */
+.dlw-motion-toggle--drawer {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: rgba(15, 76, 129, 0.05);
+  border: 1px solid rgba(15, 76, 129, 0.16);
+  color: var(--drive-blue);
+  font-size: 16px;
+  font-weight: 600;
+}
+.dlw-motion-toggle--drawer.is-paused {
+  background: rgba(15, 76, 129, 0.11);
+  border-color: rgba(15, 76, 129, 0.32);
+}
+
+/* Hero simulation stage top-right wrapper (Pause button + Latency pill) */
+.dlw-hero-stage-tr {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dlw-hero-stage-tr .corner-label.tr {
+  position: static;
+  top: auto;
+  right: auto;
+}
+
+.dlw-motion-toggle--stage {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(15, 76, 129, 0.14);
+  color: var(--drive-blue);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.dlw-motion-toggle--stage:hover {
+  background: #ffffff;
+  border-color: rgba(15, 76, 129, 0.32);
+}
+.dlw-motion-toggle--stage.is-paused {
+  background: #eff6ff;
+  border-color: rgba(15, 76, 129, 0.36);
+}
+
+.dlw-hero-stage.is-paused .corner-label .dot {
+  animation-play-state: paused;
+}
+
+@media (max-width: 768px) {
+  .dlw-hero-stage-tr {
+    top: 10px;
+    right: 10px;
+    gap: 6px;
+  }
+  .dlw-motion-toggle--stage {
+    padding: 4px 8px;
+    font-size: 9px;
+    gap: 4px;
+  }
+}
+
+/* Hero marquee wrapper with local pause control */
+.dlw-hero-marquee-wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin: 28px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dlw-hero-marquee-wrap .dlw-hero-marquee {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.dlw-hero-marquee-track.is-paused {
+  animation-play-state: paused;
+}
+
+.dlw-motion-toggle--marquee {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 76, 129, 0.16);
+  color: var(--drive-blue);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.dlw-motion-toggle--marquee:hover {
+  background: #ffffff;
+  border-color: rgba(15, 76, 129, 0.32);
+}
+.dlw-motion-toggle--marquee.is-paused {
+  background: rgba(15, 76, 129, 0.08);
+  border-color: rgba(15, 76, 129, 0.34);
+}
+
+/* Ecosystem PhoneCockpitWidget radar pause control */
+.dlw-radar-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.radar-sweep-arm.is-paused {
+  animation-play-state: paused;
+}
+
+.dlw-motion-toggle--dark {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 76, 129, 0.32);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #f1f5f9;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.dlw-motion-toggle--dark:hover {
+  background: rgba(15, 76, 129, 0.52);
+  border-color: rgba(56, 189, 248, 0.7);
+}
+.dlw-motion-toggle--dark:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+.dlw-motion-toggle--dark.is-paused {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.75);
+}
+
+/* ============================================================
+   UNIFIED REDUCED-MOTION OVERRIDES (WCAG Technique C39)
+   Applies identically to OS prefers-reduced-motion: reduce and
+   user-selected html[data-motion="reduced"].
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .dlw-hero-chip .pulse-ring::before,
+  .dlw-hero-stage .corner-label .dot,
+  .dlw-story-marker.featured::after,
+  .dlw-roadmap-node.current::after,
+  .dlw-sim-paused-indicator,
+  .radar-sweep-arm,
+  .dlw-hero-marquee-track,
+  .dlw-page::before,
+  .dlw-hero-brand,
+  .dlw-text-gradient,
+  .dlw-text-gradient-down,
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+  }
+
+  .dlw-page::before,
+  .dlw-hero-marquee-track {
+    transform: none !important;
+  }
+}
+
+html[data-motion="reduced"] {
+  scroll-behavior: auto;
+}
+
+html[data-motion="reduced"] .dlw-hero-chip .pulse-ring::before,
+html[data-motion="reduced"] .dlw-hero-stage .corner-label .dot,
+html[data-motion="reduced"] .dlw-story-marker.featured::after,
+html[data-motion="reduced"] .dlw-roadmap-node.current::after,
+html[data-motion="reduced"] .dlw-sim-paused-indicator,
+html[data-motion="reduced"] .radar-sweep-arm:not(.is-playing-override),
+html[data-motion="reduced"] .dlw-hero-marquee-track:not(.is-playing-override),
+html[data-motion="reduced"] .dlw-page::before,
+html[data-motion="reduced"] .dlw-hero-brand,
+html[data-motion="reduced"] .dlw-text-gradient,
+html[data-motion="reduced"] .dlw-text-gradient-down,
+html[data-motion="reduced"] .animate-ping,
+html[data-motion="reduced"] .animate-pulse,
+html[data-motion="reduced"] .animate-bounce {
+  animation: none !important;
+}
+
+html[data-motion="reduced"] .dlw-page::before,
+html[data-motion="reduced"] .dlw-hero-marquee-track:not(.is-playing-override) {
+  transform: none !important;
+}
+
+html[data-motion="reduced"] .dlw-hero-top > *,
+html[data-motion="reduced"] .dlw-hero-stage,
+html[data-motion="reduced"] .dlw-anim,
+html[data-motion="reduced"] .dlw-reveal {
+  animation: none;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+html[data-motion="reduced"] .dlw-nav-flip-char,
+html[data-motion="reduced"] .dlw-nav-pill-indicator {
+  transition: none !important;
+}
+
+html[data-motion="reduced"] .dlw-btn::after {
+  display: none;
+}
+
+html[data-motion="reduced"] .dlw-404-card:hover {
+  transform: none;
+}
+

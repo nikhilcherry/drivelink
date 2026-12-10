@@ -8,6 +8,8 @@ import { RevealOnScroll } from "../components/anim/RevealOnScroll";
 import { PointerFX } from "../components/anim/PointerFX";
 import { SITE_URL, OG_IMAGE, SITE_NAME } from "../lib/seo";
 import { Chatbot } from "../components/Chatbot";
+import { MotionPreferenceProvider } from "../context/MotionPreferenceContext";
+import { MOTION_PREPAINT_SCRIPT } from "../lib/motionPreference";
 
 const inter = localFont({
   src: "../fonts/Inter-Variable.woff2",
@@ -57,8 +59,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="en"
+      className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: MOTION_PREPAINT_SCRIPT }} />
         {/* The reveal classes ship hidden in the HTML and are shown by an
             IntersectionObserver. Without JS there is no observer, so the
             content would stay at opacity 0 — this makes it simply visible. */}
@@ -67,20 +74,22 @@ export default function RootLayout({
         </noscript>
       </head>
       <body>
-        <div className="dlw-page" style={{ minHeight: "100vh" }}>
-          <ScrollProgress />
-          <RevealOnScroll />
-          <PointerFX />
-          <a className="dlw-skip-link" href="#main-content">Skip to content</a>
-          <Nav />
-          {/* Skip-link target. tabIndex -1 so focus actually lands here rather
-              than staying on the link and reading the nav again. */}
-          <div id="main-content" tabIndex={-1}>
-            {children}
+        <MotionPreferenceProvider>
+          <div className="dlw-page" style={{ minHeight: "100vh" }}>
+            <ScrollProgress />
+            <RevealOnScroll />
+            <PointerFX />
+            <a className="dlw-skip-link" href="#main-content">Skip to content</a>
+            <Nav />
+            {/* Skip-link target. tabIndex -1 so focus actually lands here rather
+                than staying on the link and reading the nav again. */}
+            <div id="main-content" tabIndex={-1}>
+              {children}
+            </div>
+            <Footer />
+            <Chatbot />
           </div>
-          <Footer />
-          <Chatbot />
-        </div>
+        </MotionPreferenceProvider>
       </body>
     </html>
   );

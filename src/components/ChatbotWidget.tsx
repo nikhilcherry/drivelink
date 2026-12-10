@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { X, Send, Sparkles, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { LogoMark } from './ui/Logo';
 import { formatMessageHtml } from '../lib/chatFormat';
+import { useMotionPreference } from '../context/MotionPreferenceContext';
 
 interface Message {
   role: 'user' | 'model';
@@ -20,6 +21,7 @@ function formatMessage(text: string) {
 import { getChatbotResponse } from '../lib/chatbotKnowledge';
 
 export default function ChatbotWidget() {
+  const { isReducedMotion } = useMotionPreference();
   const [isOpen, setIsOpen] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -71,10 +73,6 @@ export default function ChatbotWidget() {
     };
   }, [isOpen]);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
     const timer = setTimeout(() => {
       setShowTooltip(true);
@@ -90,9 +88,9 @@ export default function ChatbotWidget() {
 
   useEffect(() => {
     if (isOpen) {
-      scrollToBottom();
+      messagesEndRef.current?.scrollIntoView({ behavior: isReducedMotion ? 'auto' : 'smooth' });
     }
-  }, [isOpen, messages]);
+  }, [isOpen, messages, isReducedMotion]);
 
   const getSmartLocalResponse = (message: string): string => {
     return getChatbotResponse(message).reply;
@@ -161,7 +159,7 @@ export default function ChatbotWidget() {
   ];
 
   return (
-    <>
+    <MotionConfig reducedMotion={isReducedMotion ? 'always' : 'user'}>
       {/* Floating Action Button Container */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
         {/* Subtle, non-interruptive tooltip notification */}
@@ -205,8 +203,9 @@ export default function ChatbotWidget() {
           aria-label={isOpen ? "Close Lyra chat" : "Open Lyra chat"}
         >
           {/* Subtle pulsing beacon matching hero style */}
-          {!isOpen && (
+          {!isOpen && !isReducedMotion && (
             <span
+              aria-hidden="true"
               className="absolute inset-0 rounded-full border-2 border-[#0f4c81] animate-ping opacity-50"
               style={{ animationDuration: '2.5s' }}
             />
@@ -264,7 +263,10 @@ export default function ChatbotWidget() {
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span
                       aria-hidden="true"
-                      className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_6px_#10b981]"
+                      className={cn(
+                        "w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981]",
+                        !isReducedMotion && "animate-pulse"
+                      )}
                     />
                     <span className="text-[10px] text-zinc-500 font-mono">
                       {aiAvailable ? 'LYRA AI' : 'KNOWLEDGE ENGINE'}
@@ -352,9 +354,9 @@ export default function ChatbotWidget() {
                   <div className="text-[9px] font-mono text-zinc-400 uppercase px-1">LYRA</div>
                   <div className="px-3.5 py-2.5 rounded-2xl text-xs bg-white border border-zinc-200/80 rounded-tl-none flex items-center gap-2">
                     <span className="flex gap-1.5 py-0.5">
-                      <span className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <span className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <span className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      <span className={cn("w-1.5 h-1.5 bg-[#0f4c81] rounded-full", !isReducedMotion && "animate-bounce")} style={{ animationDelay: '0ms' }} />
+                      <span className={cn("w-1.5 h-1.5 bg-[#0f4c81] rounded-full", !isReducedMotion && "animate-bounce")} style={{ animationDelay: '150ms' }} />
+                      <span className={cn("w-1.5 h-1.5 bg-[#0f4c81] rounded-full", !isReducedMotion && "animate-bounce")} style={{ animationDelay: '300ms' }} />
                     </span>
                   </div>
                 </div>
@@ -414,6 +416,6 @@ export default function ChatbotWidget() {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </MotionConfig>
   );
 }

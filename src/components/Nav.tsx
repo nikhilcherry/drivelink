@@ -4,7 +4,9 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { LogoMark } from './ui/Logo';
+import { MotionToggleButton } from './ui/MotionToggleButton';
 import { AnnouncementBanner } from './AnnouncementBanner';
+import { useMotionPreference } from '../context/MotionPreferenceContext';
 import { hrefFor, isNavPath, pageFromPath, useSiteBase, type Page } from '../lib/nav';
 
 const tabs: { id: Page; label: string }[] = [
@@ -52,6 +54,7 @@ export function Nav() {
   // tab is highlighted or announced as current.
   const current = isNavPath(path) ? pageFromPath(path) : null;
   const siteBase = useSiteBase();
+  const { isReducedMotion, toggleMotion } = useMotionPreference();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -186,6 +189,15 @@ export function Nav() {
           </div>
 
           <div className="dlw-nav-right">
+            <MotionToggleButton
+              variant="header"
+              paused={isReducedMotion}
+              onToggle={toggleMotion}
+              pauseLabel="Pause motion"
+              playLabel="Play motion"
+              pauseAriaLabel="Pause all site animations"
+              playAriaLabel="Play site animations"
+            />
             <Link className="dlw-nav-pill" href={siteBase + hrefFor('hiring')}>
               Join us
             </Link>
@@ -228,6 +240,15 @@ export function Nav() {
           >
             Join us
           </Link>
+          <MotionToggleButton
+            variant="drawer"
+            paused={isReducedMotion}
+            onToggle={toggleMotion}
+            pauseLabel="Pause motion"
+            playLabel="Play motion"
+            pauseAriaLabel="Pause all site animations"
+            playAriaLabel="Play site animations"
+          />
         </div>
       )}
     </>
