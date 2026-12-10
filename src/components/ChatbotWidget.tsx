@@ -318,7 +318,7 @@ export default function ChatbotWidget() {
                         type="button"
                         onClick={() => handleFeedback(i, 'positive')}
                         className={cn(
-                          "p-0.5 rounded hover:text-emerald-600 transition-colors cursor-pointer",
+                          "min-w-6 min-h-6 inline-flex items-center justify-center rounded-md hover:bg-zinc-100 hover:text-emerald-600 transition-colors cursor-pointer",
                           feedbackMap[i] === 'positive' && "text-emerald-600 font-bold"
                         )}
                         aria-label="Helpful response"
@@ -330,7 +330,7 @@ export default function ChatbotWidget() {
                         type="button"
                         onClick={() => handleFeedback(i, 'negative')}
                         className={cn(
-                          "p-0.5 rounded hover:text-amber-600 transition-colors cursor-pointer",
+                          "min-w-6 min-h-6 inline-flex items-center justify-center rounded-md hover:bg-zinc-100 hover:text-amber-600 transition-colors cursor-pointer",
                           feedbackMap[i] === 'negative' && "text-amber-600 font-bold"
                         )}
                         aria-label="Needs improvement"

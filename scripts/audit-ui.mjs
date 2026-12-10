@@ -312,6 +312,84 @@ try {
         }
       }
     }
+
+    // Chatbot feedback button target size check (WCAG 2.2 SC 2.5.8 >= 24x24 CSS px)
+    {
+      const where = `${String(width).padStart(4)}px / (chatbot)`;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'networkidle' });
+      // Trigger deferred ChatbotWidget mount and open the Lyra drawer
+      await page.mouse.move(10, 10);
+      await page.keyboard.press('Tab');
+      const launcher = page.locator('button[aria-label="Open Lyra chat"]');
+      await launcher.waitFor({ state: 'visible', timeout: 10000 });
+      await launcher.click();
+
+      const dialog = page.locator('[role="dialog"][aria-labelledby="dlw-chat-title"]');
+      await dialog.waitFor({ state: 'visible', timeout: 5000 });
+      // Allow drawer entrance spring to settle before measuring bounding rects
+      await page.waitForTimeout(400);
+
+      // Send a quick prompt so a model reply with feedback buttons renders
+      const quickPrompt = dialog.locator('button', { hasText: 'What is DriveLink?' }).first();
+      await quickPrompt.click();
+
+      const helpfulBtn = dialog.locator('button[aria-label="Helpful response"]').first();
+      const improveBtn = dialog.locator('button[aria-label="Needs improvement"]').first();
+      await helpfulBtn.waitFor({ state: 'visible', timeout: 5000 });
+      await improveBtn.waitFor({ state: 'visible', timeout: 5000 });
+
+      const metrics = await page.evaluate(() => {
+        const panel = document.querySelector('[role="dialog"][aria-labelledby="dlw-chat-title"]');
+        const helpful = panel?.querySelector('button[aria-label="Helpful response"]');
+        const improve = panel?.querySelector('button[aria-label="Needs improvement"]');
+        if (!panel || !helpful || !improve) return null;
+        const pr = panel.getBoundingClientRect();
+        const hr = helpful.getBoundingClientRect();
+        const ir = improve.getBoundingClientRect();
+        return {
+          helpful: { width: hr.width, height: hr.height, cx: hr.left + hr.width / 2, cy: hr.top + hr.height / 2 },
+          improve: { width: ir.width, height: ir.height, cx: ir.left + ir.width / 2, cy: ir.top + ir.height / 2 },
+          panelOverflow: panel.scrollWidth - panel.clientWidth,
+          rowRightOverflow: Math.max(hr.right, ir.right) - pr.right,
+        };
+      });
+
+      if (!metrics) {
+        fail(where, 'chatbot feedback buttons not found after sending quick prompt');
+      } else {
+        for (const [label, rect] of [
+          ['Helpful response', metrics.helpful],
+          ['Needs improvement', metrics.improve],
+        ]) {
+          if (rect.width < 24 || rect.height < 24) {
+            fail(where, `feedback button "${label}" is ${rect.width.toFixed(1)}x${rect.height.toFixed(1)}px (minimum 24x24px)`);
+          }
+        }
+        const centerDist = Math.hypot(metrics.improve.cx - metrics.helpful.cx, metrics.improve.cy - metrics.helpful.cy);
+        if (centerDist < 24) {
+          fail(where, `feedback button centers are ${centerDist.toFixed(1)}px apart (minimum 24px)`);
+        }
+        if (metrics.panelOverflow > 1 || metrics.rowRightOverflow > 1) {
+          fail(where, `chatbot feedback row overflows drawer (panelOverflow=${metrics.panelOverflow}px, rowRightOverflow=${metrics.rowRightOverflow.toFixed(1)}px)`);
+        }
+
+        // Click feedback to verify confirmation text does not cause horizontal overflow
+        await improveBtn.click();
+        await dialog.locator('text=Noted, we will improve this!').waitFor({ state: 'visible', timeout: 3000 });
+        const postClickOverflow = await page.evaluate(() => {
+          const panel = document.querySelector('[role="dialog"][aria-labelledby="dlw-chat-title"]');
+          const log = panel?.querySelector('[role="log"]');
+          return {
+            panelOverflow: panel ? panel.scrollWidth - panel.clientWidth : 0,
+            logOverflow: log ? log.scrollWidth - log.clientWidth : 0,
+          };
+        });
+        if (postClickOverflow.panelOverflow > 1 || postClickOverflow.logOverflow > 1) {
+          fail(where, `chatbot feedback confirmation overflows drawer (panel=${postClickOverflow.panelOverflow}px, log=${postClickOverflow.logOverflow}px)`);
+        }
+      }
+    }
     await context.close();
   }
   // Internal links, checked once against the served build rather than per
@@ -333,5 +411,5 @@ if (failures.length) {
 console.log(
   `clean — ${ROUTES.length} routes x ${WIDTHS.length} widths: one h1 each, no skipped heading levels, ` +
   'no clipped or unreachable content, every control named and every aria reference resolved, ' +
-  `all text at WCAG AA, and all ${internalLinks.size} internal links resolving.`,
+  `all text at WCAG AA, chatbot feedback targets >= 24x24px, and all ${internalLinks.size} internal links resolving.`,
 );
