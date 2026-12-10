@@ -311,6 +311,38 @@ try {
           fail(where, `contrast ${ratio.toFixed(2)}:1 (needs ${need}) ${el.size}px/${el.weight} ${el.sel} ${JSON.stringify(el.text)}`);
         }
       }
+
+      if (route === '/product') {
+        await page.locator('.dlw-sim-toggles button').last().focus();
+        for (const id of ['sim-lanes', 'sim-density', 'sim-speed']) {
+          await page.keyboard.press('Tab');
+          const focusState = await page.evaluate((expectedId) => {
+            const active = document.activeElement;
+            if (!active || active.id !== expectedId) {
+              return { matched: false, actualId: active?.id || active?.tagName || 'none' };
+            }
+            const cs = getComputedStyle(active);
+            return {
+              matched: true,
+              focusVisible: active.matches(':focus-visible'),
+              outlineStyle: cs.outlineStyle,
+              outlineWidth: parseFloat(cs.outlineWidth) || 0,
+            };
+          }, id);
+          if (!focusState.matched) {
+            fail(where, `Tab did not reach #${id} (landed on ${focusState.actualId})`);
+          } else if (
+            !focusState.focusVisible ||
+            focusState.outlineStyle === 'none' ||
+            focusState.outlineWidth < 2
+          ) {
+            fail(
+              where,
+              `#${id} missing visible keyboard focus outline (focusVisible=${focusState.focusVisible}, outline=${focusState.outlineWidth}px ${focusState.outlineStyle})`,
+            );
+          }
+        }
+      }
     }
     await context.close();
   }
