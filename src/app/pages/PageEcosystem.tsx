@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Radio,
   Signal,
@@ -20,6 +20,7 @@ import {
   Filter,
 } from 'lucide-react';
 import { InvestorCTA } from '../../sections/InvestorCTA';
+import { ScrollableRegion } from '../../components/ui/ScrollableRegion';
 import { type Page } from '../../lib/nav';
 
 interface PageEcosystemProps {
@@ -509,14 +510,24 @@ function FleetConsoleWidget() {
 export function PageEcosystem({ setPage }: PageEcosystemProps) {
   const [activePillar, setActivePillar] = useState<PillarId>('all');
   const [appView, setAppView] = useState<'mobile' | 'web'>('mobile');
+  const [pendingPillarFocus, setPendingPillarFocus] = useState<{
+    id: Exclude<PillarId, 'all'>;
+    seq: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!pendingPillarFocus) return;
+    const el = document.getElementById(pendingPillarFocus.id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const heading = el.querySelector<HTMLElement>('h2[tabindex="-1"]') ?? el;
+    heading.focus({ preventScroll: true });
+  }, [pendingPillarFocus]);
 
   const scrollToPillar = (id: PillarId) => {
     setActivePillar(id);
     if (id !== 'all') {
-      const el = document.getElementById(id);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      setPendingPillarFocus((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }));
     }
   };
 
@@ -589,35 +600,35 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
           {/* Unified High-Level Architecture Flow Diagram (3 Pillars) */}
           <div className="dlw-eco-arch-banner">
             <div className="dlw-eco-arch-grid">
-              <div className="dlw-eco-arch-card" onClick={() => scrollToPillar('v2v')}>
-                <div className="dlw-eco-arch-top">
-                  <div className="badge"><Radio size={14} /> Peer Mesh</div>
+              <button type="button" className="dlw-eco-arch-card" onClick={() => scrollToPillar('v2v')}>
+                <span className="dlw-eco-arch-top">
+                  <span className="badge"><Radio size={14} aria-hidden="true" /> Peer Mesh</span>
                   <span className="dlw-eco-arch-layer">L1</span>
-                </div>
-                <h4>Vehicle (V2V)</h4>
-                <p>100Hz bus telemetry + 1.5s trajectory cones broadcasted in &lt;50ms over 802.11bd.</p>
-                <span className="arrow">View Protocol <ArrowRight size={14} style={{ marginLeft: 4 }} /></span>
-              </div>
+                </span>
+                <span className="dlw-eco-arch-title">Vehicle (V2V)</span>
+                <span className="dlw-eco-arch-desc">100Hz bus telemetry + 1.5s trajectory cones broadcasted in &lt;50ms over 802.11bd.</span>
+                <span className="arrow">View Protocol <ArrowRight size={14} aria-hidden="true" style={{ marginLeft: 4 }} /></span>
+              </button>
 
-              <div className="dlw-eco-arch-card" onClick={() => scrollToPillar('v2i')}>
-                <div className="dlw-eco-arch-top">
-                  <div className="badge"><Signal size={14} /> Roadside Node</div>
+              <button type="button" className="dlw-eco-arch-card" onClick={() => scrollToPillar('v2i')}>
+                <span className="dlw-eco-arch-top">
+                  <span className="badge"><Signal size={14} aria-hidden="true" /> Roadside Node</span>
                   <span className="dlw-eco-arch-layer">L2</span>
-                </div>
-                <h4>Infrastructure (V2I)</h4>
-                <p>Smart traffic signals (SPaT), green-wave synchronization &amp; emergency vehicle preemption.</p>
-                <span className="arrow">View Protocol <ArrowRight size={14} style={{ marginLeft: 4 }} /></span>
-              </div>
+                </span>
+                <span className="dlw-eco-arch-title">Infrastructure (V2I)</span>
+                <span className="dlw-eco-arch-desc">Smart traffic signals (SPaT), green-wave synchronization &amp; emergency vehicle preemption.</span>
+                <span className="arrow">View Protocol <ArrowRight size={14} aria-hidden="true" style={{ marginLeft: 4 }} /></span>
+              </button>
 
-              <div className="dlw-eco-arch-card" onClick={() => scrollToPillar('app')}>
-                <div className="dlw-eco-arch-top">
-                  <div className="badge"><Smartphone size={14} /> Mobile &amp; Web</div>
+              <button type="button" className="dlw-eco-arch-card" onClick={() => scrollToPillar('app')}>
+                <span className="dlw-eco-arch-top">
+                  <span className="badge"><Smartphone size={14} aria-hidden="true" /> Mobile &amp; Web</span>
                   <span className="dlw-eco-arch-layer">L3</span>
-                </div>
-                <h4>Application Suite</h4>
-                <p>In-cabin driver HUD mobile SDKs, WebGL digital twins &amp; real-time cloud fleet telematics.</p>
-                <span className="arrow">View App Dev <ArrowRight size={14} style={{ marginLeft: 4 }} /></span>
-              </div>
+                </span>
+                <span className="dlw-eco-arch-title">Application Suite</span>
+                <span className="dlw-eco-arch-desc">In-cabin driver HUD mobile SDKs, WebGL digital twins &amp; real-time cloud fleet telematics.</span>
+                <span className="arrow">View App Dev <ArrowRight size={14} aria-hidden="true" style={{ marginLeft: 4 }} /></span>
+              </button>
             </div>
           </div>
         </div>
@@ -631,7 +642,7 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
               <div className="dlw-eyebrow">
                 <span className="num">P1</span> Vehicle-to-Vehicle Intent Mesh
               </div>
-              <h2 className="dlw-section-title">
+              <h2 className="dlw-section-title" tabIndex={-1}>
                 DriveLink Protocol <ProtocolBadge name="drv-mesh" />
               </h2>
               <p className="dlw-section-sub">
@@ -726,7 +737,7 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
               <div className="dlw-eyebrow">
                 <span className="num">P2</span> Vehicle-to-Infrastructure Layer
               </div>
-              <h2 className="dlw-section-title">
+              <h2 className="dlw-section-title" tabIndex={-1}>
                 DriveLink V2I Protocol <ProtocolBadge name="drv-infra" />
               </h2>
               <p className="dlw-section-sub">
@@ -808,7 +819,7 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
               <div className="dlw-eyebrow">
                 <span className="num">P3</span> In-Cabin, Mobile &amp; Cloud Platform
               </div>
-              <h2 className="dlw-section-title">
+              <h2 className="dlw-section-title" tabIndex={-1}>
                 DriveLink Application Development <ProtocolBadge name="drv-app" />
               </h2>
               <p className="dlw-section-sub">
@@ -955,7 +966,11 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
             </p>
           </div>
 
-          <div className="dlw-matrix-table-wrap">
+          <ScrollableRegion
+            className="dlw-matrix-table-wrap"
+            aria-label="DriveLink ecosystem architectural comparison matrix"
+            hint="Scroll table horizontally with arrow keys"
+          >
             <table className="dlw-matrix-table">
               <thead>
                 <tr>
@@ -1050,7 +1065,7 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </ScrollableRegion>
         </div>
       </section>
 
