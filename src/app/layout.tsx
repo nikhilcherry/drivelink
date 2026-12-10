@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { Nav } from "../components/Nav";
-import { Footer } from "../components/layout/Footer";
-import { ScrollProgress } from "../components/anim/ScrollProgress";
-import { RevealOnScroll } from "../components/anim/RevealOnScroll";
-import { PointerFX } from "../components/anim/PointerFX";
 import { SITE_URL, OG_IMAGE, SITE_NAME } from "../lib/seo";
-import { Chatbot } from "../components/Chatbot";
 
 const inter = localFont({
   src: "../fonts/Inter-Variable.woff2",
@@ -66,22 +60,7 @@ export default function RootLayout({
           <style>{'.dlw-reveal,.dlw-anim{opacity:1!important;transform:none!important}'}</style>
         </noscript>
       </head>
-      <body>
-        <div className="dlw-page" style={{ minHeight: "100vh" }}>
-          <ScrollProgress />
-          <RevealOnScroll />
-          <PointerFX />
-          <a className="dlw-skip-link" href="#main-content">Skip to content</a>
-          <Nav />
-          {/* Skip-link target. tabIndex -1 so focus actually lands here rather
-              than staying on the link and reading the nav again. */}
-          <div id="main-content" tabIndex={-1}>
-            {children}
-          </div>
-          <Footer />
-          <Chatbot />
-        </div>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
