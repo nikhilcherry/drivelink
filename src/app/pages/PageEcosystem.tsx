@@ -20,6 +20,8 @@ import {
   Filter,
 } from 'lucide-react';
 import { InvestorCTA } from '../../sections/InvestorCTA';
+import { Tab, TabList, TabPanel, Tabs } from '../../components/ui/Tabs';
+import { ToggleButton, ToggleGroup } from '../../components/ui/ToggleButton';
 import { type Page } from '../../lib/nav';
 
 interface PageEcosystemProps {
@@ -30,7 +32,7 @@ type PillarId = 'all' | 'v2v' | 'v2i' | 'app';
 
 function ProtocolBadge({ name }: { name: string }) {
   return (
-    <span className="dlw-proto-bracket-tag" aria-label={`${name} protocol identifier`}>
+    <span className="dlw-proto-bracket-tag">
       ({name})
     </span>
   );
@@ -45,112 +47,111 @@ function V2VFrameInspector() {
 
   return (
     <div className="dlw-frame-inspector">
-      <div className="dlw-frame-head">
-        <div className="title">
-          <Radio size={14} />
-          <span>drv-mesh v0.1 · 256-Byte Binary Frame Layout</span>
+      <Tabs value={activeFrameSection} onValueChange={setActiveFrameSection}>
+        <div className="dlw-frame-head">
+          <div className="title">
+            <Radio size={14} />
+            <span>drv-mesh v0.1 · 256-Byte Binary Frame Layout</span>
+          </div>
+          <TabList className="tabs" aria-label="Frame layout sections">
+            <Tab
+              value="intent"
+              className={activeFrameSection === 'intent' ? 'is-active' : ''}
+            >
+              Intent &amp; Trajectory
+            </Tab>
+            <Tab
+              value="kinematics"
+              className={activeFrameSection === 'kinematics' ? 'is-active' : ''}
+            >
+              CAN Kinematics
+            </Tab>
+            <Tab
+              value="crypto"
+              className={activeFrameSection === 'crypto' ? 'is-active' : ''}
+            >
+              Security &amp; Ephemeral ID
+            </Tab>
+          </TabList>
         </div>
-        <div className="tabs">
-          <button
-            type="button"
-            className={activeFrameSection === 'intent' ? 'is-active' : ''}
-            onClick={() => setActiveFrameSection('intent')}
-          >
-            Intent &amp; Trajectory
-          </button>
-          <button
-            type="button"
-            className={activeFrameSection === 'kinematics' ? 'is-active' : ''}
-            onClick={() => setActiveFrameSection('kinematics')}
-          >
-            CAN Kinematics
-          </button>
-          <button
-            type="button"
-            className={activeFrameSection === 'crypto' ? 'is-active' : ''}
-            onClick={() => setActiveFrameSection('crypto')}
-          >
-            Security &amp; Ephemeral ID
-          </button>
+
+        <div className="dlw-frame-body">
+          <TabPanel value="intent">
+            <div className="dlw-frame-grid">
+              <div className="field-card highlight">
+                <span className="name">PREDICTED INTENT</span>
+                <span className="val">LANE_CHANGE_LEFT</span>
+                <span className="desc">Derived from steering torque + blinker trigger (0.94 probability)</span>
+              </div>
+              <div className="field-card">
+                <span className="name">TRAJECTORY HORIZON</span>
+                <span className="val">1.5 Seconds</span>
+                <span className="desc">Forward probabilistic polynomial cone (x[t], y[t])</span>
+              </div>
+              <div className="field-card">
+                <span className="name">TIME TO MANEUVER</span>
+                <span className="val">1.1 Seconds</span>
+                <span className="desc">Estimated time before physical boundary crossing</span>
+              </div>
+              <div className="field-card">
+                <span className="name">CONFLICT ARBITRATION</span>
+                <span className="val">COOPERATIVE_MERGE</span>
+                <span className="desc">Automated safe envelope reservation with neighbor vehicles</span>
+              </div>
+            </div>
+          </TabPanel>
+
+          <TabPanel value="kinematics">
+            <div className="dlw-frame-grid">
+              <div className="field-card">
+                <span className="name">VEHICLE SPEED</span>
+                <span className="val">53.4 km/h (14.85 m/s)</span>
+                <span className="desc">Fused wheel-speed &amp; inertial measurement</span>
+              </div>
+              <div className="field-card">
+                <span className="name">STEERING RATE</span>
+                <span className="val">-3.8° / sec</span>
+                <span className="desc">Angular steering column velocity</span>
+              </div>
+              <div className="field-card">
+                <span className="name">LONGITUDINAL ACCEL</span>
+                <span className="val">-1.2 m/s²</span>
+                <span className="desc">Gentle deceleration curve</span>
+              </div>
+              <div className="field-card">
+                <span className="name">INGEST FREQUENCY</span>
+                <span className="val">100 Hz</span>
+                <span className="desc">12 real-time CAN/Ethernet signals ingested every 10ms</span>
+              </div>
+            </div>
+          </TabPanel>
+
+          <TabPanel value="crypto">
+            <div className="dlw-frame-grid">
+              <div className="field-card highlight">
+                <span className="name">SIGNATURE SCHEME</span>
+                <span className="val">Ed25519 (64-byte)</span>
+                <span className="desc">Hardware security module (HSM) signed for tamper-proof delivery</span>
+              </div>
+              <div className="field-card">
+                <span className="name">EPHEMERAL NODE ID</span>
+                <span className="val">0x9E4B...72A1</span>
+                <span className="desc">Rotates every 5 minutes to prevent tracking of vehicle or owner</span>
+              </div>
+              <div className="field-card">
+                <span className="name">VIN PRIVACY</span>
+                <span className="val">ZERO-KNOWLEDGE</span>
+                <span className="desc">No vehicle VIN, plates, or owner records are ever transmitted</span>
+              </div>
+              <div className="field-card">
+                <span className="name">AUTHENTICATION TIME</span>
+                <span className="val">&lt;2.1 ms</span>
+                <span className="desc">Peer cryptographic verification overhead</span>
+              </div>
+            </div>
+          </TabPanel>
         </div>
-      </div>
-
-      <div className="dlw-frame-body">
-        {activeFrameSection === 'intent' && (
-          <div className="dlw-frame-grid">
-            <div className="field-card highlight">
-              <span className="name">PREDICTED INTENT</span>
-              <span className="val">LANE_CHANGE_LEFT</span>
-              <span className="desc">Derived from steering torque + blinker trigger (0.94 probability)</span>
-            </div>
-            <div className="field-card">
-              <span className="name">TRAJECTORY HORIZON</span>
-              <span className="val">1.5 Seconds</span>
-              <span className="desc">Forward probabilistic polynomial cone (x[t], y[t])</span>
-            </div>
-            <div className="field-card">
-              <span className="name">TIME TO MANEUVER</span>
-              <span className="val">1.1 Seconds</span>
-              <span className="desc">Estimated time before physical boundary crossing</span>
-            </div>
-            <div className="field-card">
-              <span className="name">CONFLICT ARBITRATION</span>
-              <span className="val">COOPERATIVE_MERGE</span>
-              <span className="desc">Automated safe envelope reservation with neighbor vehicles</span>
-            </div>
-          </div>
-        )}
-
-        {activeFrameSection === 'kinematics' && (
-          <div className="dlw-frame-grid">
-            <div className="field-card">
-              <span className="name">VEHICLE SPEED</span>
-              <span className="val">53.4 km/h (14.85 m/s)</span>
-              <span className="desc">Fused wheel-speed &amp; inertial measurement</span>
-            </div>
-            <div className="field-card">
-              <span className="name">STEERING RATE</span>
-              <span className="val">-3.8° / sec</span>
-              <span className="desc">Angular steering column velocity</span>
-            </div>
-            <div className="field-card">
-              <span className="name">LONGITUDINAL ACCEL</span>
-              <span className="val">-1.2 m/s²</span>
-              <span className="desc">Gentle deceleration curve</span>
-            </div>
-            <div className="field-card">
-              <span className="name">INGEST FREQUENCY</span>
-              <span className="val">100 Hz</span>
-              <span className="desc">12 real-time CAN/Ethernet signals ingested every 10ms</span>
-            </div>
-          </div>
-        )}
-
-        {activeFrameSection === 'crypto' && (
-          <div className="dlw-frame-grid">
-            <div className="field-card highlight">
-              <span className="name">SIGNATURE SCHEME</span>
-              <span className="val">Ed25519 (64-byte)</span>
-              <span className="desc">Hardware security module (HSM) signed for tamper-proof delivery</span>
-            </div>
-            <div className="field-card">
-              <span className="name">EPHEMERAL NODE ID</span>
-              <span className="val">0x9E4B...72A1</span>
-              <span className="desc">Rotates every 5 minutes to prevent tracking of vehicle or owner</span>
-            </div>
-            <div className="field-card">
-              <span className="name">VIN PRIVACY</span>
-              <span className="val">ZERO-KNOWLEDGE</span>
-              <span className="desc">No vehicle VIN, plates, or owner records are ever transmitted</span>
-            </div>
-            <div className="field-card">
-              <span className="name">AUTHENTICATION TIME</span>
-              <span className="val">&lt;2.1 ms</span>
-              <span className="desc">Peer cryptographic verification overhead</span>
-            </div>
-          </div>
-        )}
-      </div>
+      </Tabs>
     </div>
   );
 }
@@ -237,129 +238,128 @@ function PhoneCockpitWidget() {
           <span className="dlw-mono" style={{ fontSize: 10, color: 'rgba(255,255,255,0.7)' }}>32ms · 100Hz</span>
         </div>
 
-        <div className="dlw-phone-tabs">
-          <button
-            type="button"
-            className={tab === 'radar' ? 'is-active' : ''}
-            onClick={() => setTab('radar')}
-          >
-            <Radar size={13} /> Radar HUD
-          </button>
-          <button
-            type="button"
-            className={tab === 'alerts' ? 'is-active' : ''}
-            onClick={() => setTab('alerts')}
-          >
-            <Eye size={13} /> Live Alerts
-          </button>
-          <button
-            type="button"
-            className={tab === 'telemetry' ? 'is-active' : ''}
-            onClick={() => setTab('telemetry')}
-          >
-            <Sliders size={13} /> CAN Bus
-          </button>
-        </div>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabList className="dlw-phone-tabs" aria-label="Cockpit HUD views">
+            <Tab
+              value="radar"
+              className={tab === 'radar' ? 'is-active' : ''}
+            >
+              <Radar size={13} /> Radar HUD
+            </Tab>
+            <Tab
+              value="alerts"
+              className={tab === 'alerts' ? 'is-active' : ''}
+            >
+              <Eye size={13} /> Live Alerts
+            </Tab>
+            <Tab
+              value="telemetry"
+              className={tab === 'telemetry' ? 'is-active' : ''}
+            >
+              <Sliders size={13} /> CAN Bus
+            </Tab>
+          </TabList>
 
-        <div className="dlw-phone-body">
-          {tab === 'radar' && (
-            <div className="dlw-radar-view">
-              <svg className="radar-svg" viewBox="0 0 240 240" aria-label="360 degree proximity radar">
-                <defs>
-                  <linearGradient id="dlwRadarSweep" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.35" />
-                    <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                {/* Rotating Sweep Beam */}
-                <g className="radar-sweep-arm">
-                  <path d="M 120 120 L 120 15 A 105 105 0 0 1 195 45 Z" fill="url(#dlwRadarSweep)" />
-                  <line x1="120" y1="120" x2="195" y2="45" stroke="#38bdf8" strokeWidth="1.5" strokeOpacity="0.8" />
-                </g>
+          <div className="dlw-phone-body">
+            <TabPanel value="radar">
+              <div className="dlw-radar-view">
+                <svg className="radar-svg" viewBox="0 0 240 240" aria-label="360 degree proximity radar">
+                  <defs>
+                    <linearGradient id="dlwRadarSweep" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.35" />
+                      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  {/* Rotating Sweep Beam */}
+                  <g className="radar-sweep-arm">
+                    <path d="M 120 120 L 120 15 A 105 105 0 0 1 195 45 Z" fill="url(#dlwRadarSweep)" />
+                    <line x1="120" y1="120" x2="195" y2="45" stroke="#38bdf8" strokeWidth="1.5" strokeOpacity="0.8" />
+                  </g>
 
-                {/* Concentric distance rings */}
-                <circle cx="120" cy="120" r="105" fill="none" stroke="rgba(56, 189, 248, 0.2)" strokeWidth="1" strokeDasharray="3 3" />
-                <circle cx="120" cy="120" r="70" fill="none" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1" strokeDasharray="3 3" />
-                <circle cx="120" cy="120" r="35" fill="none" stroke="rgba(56, 189, 248, 0.3)" strokeWidth="1" />
-                
-                {/* Distance markers */}
-                <text x="120" y="16" fill="rgba(255,255,255,0.4)" fontSize="8" textAnchor="middle" fontFamily="monospace">150m</text>
-                <text x="120" y="52" fill="rgba(255,255,255,0.4)" fontSize="8" textAnchor="middle" fontFamily="monospace">100m</text>
-                <text x="120" y="87" fill="rgba(255,255,255,0.4)" fontSize="8" textAnchor="middle" fontFamily="monospace">50m</text>
+                  {/* Concentric distance rings */}
+                  <circle cx="120" cy="120" r="105" fill="none" stroke="rgba(56, 189, 248, 0.2)" strokeWidth="1" strokeDasharray="3 3" />
+                  <circle cx="120" cy="120" r="70" fill="none" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1" strokeDasharray="3 3" />
+                  <circle cx="120" cy="120" r="35" fill="none" stroke="rgba(56, 189, 248, 0.3)" strokeWidth="1" />
+                  
+                  {/* Distance markers */}
+                  <text x="120" y="16" fill="rgba(255,255,255,0.4)" fontSize="8" textAnchor="middle" fontFamily="monospace">150m</text>
+                  <text x="120" y="52" fill="rgba(255,255,255,0.4)" fontSize="8" textAnchor="middle" fontFamily="monospace">100m</text>
+                  <text x="120" y="87" fill="rgba(255,255,255,0.4)" fontSize="8" textAnchor="middle" fontFamily="monospace">50m</text>
 
-                {/* Host Vehicle */}
-                <circle cx="120" cy="120" r="7" fill="#38bdf8" />
-                <polygon points="120,108 124,116 116,116" fill="#38bdf8" />
-                <text x="120" y="138" fill="#fff" fontSize="9" fontWeight="bold" textAnchor="middle" fontFamily="monospace">YOU</text>
+                  {/* Host Vehicle */}
+                  <circle cx="120" cy="120" r="7" fill="#38bdf8" />
+                  <polygon points="120,108 124,116 116,116" fill="#38bdf8" />
+                  <text x="120" y="138" fill="#fff" fontSize="9" fontWeight="bold" textAnchor="middle" fontFamily="monospace">YOU</text>
 
-                {/* Target Car 1 (Right Cruising) */}
-                <circle cx="175" cy="85" r="5" fill="#22c55e" />
-                <line x1="175" y1="85" x2="195" y2="75" stroke="#22c55e" strokeWidth="1.5" strokeDasharray="2 2" />
-                <text x="180" y="100" fill="#22c55e" fontSize="8" fontFamily="monospace">DRV-A2 · 48 km/h</text>
+                  {/* Target Car 1 (Right Cruising) */}
+                  <circle cx="175" cy="85" r="5" fill="#22c55e" />
+                  <line x1="175" y1="85" x2="195" y2="75" stroke="#22c55e" strokeWidth="1.5" strokeDasharray="2 2" />
+                  <text x="180" y="100" fill="#22c55e" fontSize="8" fontFamily="monospace">DRV-A2 · 48 km/h</text>
 
-                {/* Target Car 2 (Left Decelerating) */}
-                <circle cx="65" cy="70" r="5" fill="#ef4444" />
-                <line x1="65" y1="70" x2="65" y2="95" stroke="#ef4444" strokeWidth="2" />
-                <text x="65" y="60" fill="#ef4444" fontSize="8" textAnchor="middle" fontFamily="monospace">DRV-B4 · Decel -2.4m/s²</text>
+                  {/* Target Car 2 (Left Decelerating) */}
+                  <circle cx="65" cy="70" r="5" fill="#ef4444" />
+                  <line x1="65" y1="70" x2="65" y2="95" stroke="#ef4444" strokeWidth="2" />
+                  <text x="65" y="60" fill="#ef4444" fontSize="8" textAnchor="middle" fontFamily="monospace">DRV-B4 · Decel -2.4m/s²</text>
 
-                {/* Target Car 3 (Rear Following) */}
-                <circle cx="120" cy="180" r="5" fill="#60a5fa" />
-                <text x="120" y="196" fill="#60a5fa" fontSize="8" textAnchor="middle" fontFamily="monospace">DRV-C1 · 52 km/h</text>
-              </svg>
+                  {/* Target Car 3 (Rear Following) */}
+                  <circle cx="120" cy="180" r="5" fill="#60a5fa" />
+                  <text x="120" y="196" fill="#60a5fa" fontSize="8" textAnchor="middle" fontFamily="monospace">DRV-C1 · 52 km/h</text>
+                </svg>
 
-              <div className="radar-caption">
-                3 neighboring vehicles tracked in real-time · Sub-50ms peer mesh
+                <div className="radar-caption">
+                  3 neighboring vehicles tracked in real-time · Sub-50ms peer mesh
+                </div>
               </div>
-            </div>
-          )}
+            </TabPanel>
 
-          {tab === 'alerts' && (
-            <div className="dlw-alerts-feed">
-              <div className="dlw-alert-card high">
-                <div className="head"><Zap size={14} /> RAPID DECELERATION AHEAD</div>
-                <div className="body">Vehicle DRV-B4 braking hard 70m ahead. Anti-lock assist primed.</div>
-                <div className="foot">Broadcast in 22ms via direct mesh</div>
-              </div>
+            <TabPanel value="alerts">
+              <div className="dlw-alerts-feed">
+                <div className="dlw-alert-card high">
+                  <div className="head"><Zap size={14} /> RAPID DECELERATION AHEAD</div>
+                  <div className="body">Vehicle DRV-B4 braking hard 70m ahead. Anti-lock assist primed.</div>
+                  <div className="foot">Broadcast in 22ms via direct mesh</div>
+                </div>
 
-              <div className="dlw-alert-card green">
-                <div className="head"><CheckCircle2 size={14} /> GREEN WAVE PASS CONFIRMED</div>
-                <div className="body">Upcoming traffic light green for next 6 seconds. Maintain 44 km/h glide.</div>
-                <div className="foot">Broadcast via RSU-BLR-09</div>
-              </div>
+                <div className="dlw-alert-card green">
+                  <div className="head"><CheckCircle2 size={14} /> GREEN WAVE PASS CONFIRMED</div>
+                  <div className="body">Upcoming traffic light green for next 6 seconds. Maintain 44 km/h glide.</div>
+                  <div className="foot">Broadcast via RSU-BLR-09</div>
+                </div>
 
-              <div className="dlw-alert-card info">
-                <div className="head"><ShieldCheck size={14} /> COOPERATIVE MERGE READY</div>
-                <div className="body">Adjacent EV negotiating safe merge window. Lane envelope reserved.</div>
-                <div className="foot">Handshake latency 34ms</div>
+                <div className="dlw-alert-card info">
+                  <div className="head"><ShieldCheck size={14} /> COOPERATIVE MERGE READY</div>
+                  <div className="body">Adjacent EV negotiating safe merge window. Lane envelope reserved.</div>
+                  <div className="foot">Handshake latency 34ms</div>
+                </div>
               </div>
-            </div>
-          )}
+            </TabPanel>
 
-          {tab === 'telemetry' && (
-            <div className="dlw-can-gauges">
-              <div className="gauge-row">
-                <span className="label">VEHICLE SPEED</span>
-                <span className="val">54.2 <small>km/h</small></span>
+            <TabPanel value="telemetry">
+              <div className="dlw-can-gauges">
+                <div className="gauge-row">
+                  <span className="label">VEHICLE SPEED</span>
+                  <span className="val">54.2 <small>km/h</small></span>
+                </div>
+                <div className="gauge-row">
+                  <span className="label">STEERING ANGLE</span>
+                  <span className="val">+1.4 <small>deg</small></span>
+                </div>
+                <div className="gauge-row">
+                  <span className="label">HYDRAULIC BRAKE</span>
+                  <span className="val">0.0 <small>bar (Coast)</small></span>
+                </div>
+                <div className="gauge-row">
+                  <span className="label">CAN BUS POLLING</span>
+                  <span className="val">100 <small>Hz</small></span>
+                </div>
+                <div className="gauge-row">
+                  <span className="label">EPHEMERAL KEY</span>
+                  <span className="val" style={{ color: '#22c55e' }}>Ed25519 ACTIVE</span>
+                </div>
               </div>
-              <div className="gauge-row">
-                <span className="label">STEERING ANGLE</span>
-                <span className="val">+1.4 <small>deg</small></span>
-              </div>
-              <div className="gauge-row">
-                <span className="label">HYDRAULIC BRAKE</span>
-                <span className="val">0.0 <small>bar (Coast)</small></span>
-              </div>
-              <div className="gauge-row">
-                <span className="label">CAN BUS POLLING</span>
-                <span className="val">100 <small>Hz</small></span>
-              </div>
-              <div className="gauge-row">
-                <span className="label">EPHEMERAL KEY</span>
-                <span className="val" style={{ color: '#22c55e' }}>Ed25519 ACTIVE</span>
-              </div>
-            </div>
-          )}
-        </div>
+            </TabPanel>
+          </div>
+        </Tabs>
       </div>
     </div>
   );
@@ -417,10 +417,13 @@ function FleetConsoleWidget() {
         <div className="dlw-console-stream">
           <div className="stream-header dlw-mono" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>REAL-TIME CORRIDOR TELEMETRY EVENT STREAM</span>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <Filter size={11} />
-              <button
-                type="button"
+            <ToggleGroup
+              aria-label="Filter telemetry events"
+              style={{ display: 'flex', gap: 6, alignItems: 'center' }}
+            >
+              <Filter size={11} aria-hidden="true" />
+              <ToggleButton
+                pressed={filter === 'all'}
                 onClick={() => setFilter('all')}
                 style={{
                   padding: '2px 8px',
@@ -433,9 +436,9 @@ function FleetConsoleWidget() {
                 }}
               >
                 All Events
-              </button>
-              <button
-                type="button"
+              </ToggleButton>
+              <ToggleButton
+                pressed={filter === 'v2v'}
                 onClick={() => setFilter('v2v')}
                 style={{
                   padding: '2px 8px',
@@ -448,9 +451,9 @@ function FleetConsoleWidget() {
                 }}
               >
                 V2V Mesh
-              </button>
-              <button
-                type="button"
+              </ToggleButton>
+              <ToggleButton
+                pressed={filter === 'v2i'}
                 onClick={() => setFilter('v2i')}
                 style={{
                   padding: '2px 8px',
@@ -463,8 +466,8 @@ function FleetConsoleWidget() {
                 }}
               >
                 V2I Infra
-              </button>
-            </div>
+              </ToggleButton>
+            </ToggleGroup>
           </div>
 
           <div className="stream-rows dlw-mono">
@@ -522,6 +525,7 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
 
   return (
     <main className="dlw-ecosystem-page">
+      <Tabs value={activePillar} onValueChange={scrollToPillar} sharedPanel>
       {/* ── 01 HERO SECTION ── */}
       <section className="dlw-section" style={{ paddingTop: 160, paddingBottom: 60 }}>
         <div className="dlw-container">
@@ -537,53 +541,41 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
             </p>
 
             {/* Pillar Selector Quick-Tabs */}
-            <div className="dlw-eco-pills-row" role="tablist" aria-label="Ecosystem layer navigation">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activePillar === 'all'}
+            <TabList className="dlw-eco-pills-row" aria-label="Ecosystem layer navigation">
+              <Tab
+                value="all"
                 className={`dlw-eco-pill ${activePillar === 'all' ? 'is-active' : ''}`}
-                onClick={() => setActivePillar('all')}
               >
                 <span>All Layers</span>
-              </button>
+              </Tab>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activePillar === 'v2v'}
+              <Tab
+                value="v2v"
                 className={`dlw-eco-pill ${activePillar === 'v2v' ? 'is-active' : ''}`}
-                onClick={() => scrollToPillar('v2v')}
               >
                 <Radio size={16} />
                 <span>V2V Protocol</span>
                 <span className="dlw-eco-pill-badge">drv-mesh</span>
-              </button>
+              </Tab>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activePillar === 'v2i'}
+              <Tab
+                value="v2i"
                 className={`dlw-eco-pill ${activePillar === 'v2i' ? 'is-active' : ''}`}
-                onClick={() => scrollToPillar('v2i')}
               >
                 <Signal size={16} />
                 <span>V2I Infrastructure</span>
                 <span className="dlw-eco-pill-badge">drv-infra</span>
-              </button>
+              </Tab>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activePillar === 'app'}
+              <Tab
+                value="app"
                 className={`dlw-eco-pill ${activePillar === 'app' ? 'is-active' : ''}`}
-                onClick={() => scrollToPillar('app')}
               >
                 <Smartphone size={16} />
                 <span>Application Dev</span>
                 <span className="dlw-eco-pill-badge">Mobile &amp; Web</span>
-              </button>
-            </div>
+              </Tab>
+            </TabList>
           </div>
 
           {/* Unified High-Level Architecture Flow Diagram (3 Pillars) */}
@@ -624,6 +616,7 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
       </section>
 
       {/* ── 02 PILLAR 1: DRIVELINK PROTOCOL (V2V) ── */}
+      <TabPanel>
       {(activePillar === 'all' || activePillar === 'v2v') && (
         <section id="v2v" className="dlw-section" style={{ scrollMarginTop: 100 }}>
           <div className="dlw-container">
@@ -818,92 +811,90 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
             </div>
 
             {/* View Mode Toggle: Mobile Driver HUD vs Web Fleet Console */}
-            <div className="dlw-app-view-toggle-wrap">
-              <div className="dlw-app-view-toggle" role="tablist" aria-label="Application preview mode">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={appView === 'mobile'}
-                  className={`dlw-app-toggle-btn ${appView === 'mobile' ? 'is-active' : ''}`}
-                  onClick={() => setAppView('mobile')}
-                >
-                  <Smartphone size={16} />
-                  <span>Mobile Driver HUD (iOS / Android / AAOS)</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={appView === 'web'}
-                  className={`dlw-app-toggle-btn ${appView === 'web' ? 'is-active' : ''}`}
-                  onClick={() => setAppView('web')}
-                >
-                  <Globe size={16} />
-                  <span>Web Fleet Command Console (drv-cloud)</span>
-                </button>
+            <Tabs value={appView} onValueChange={setAppView}>
+              <div className="dlw-app-view-toggle-wrap">
+                <TabList className="dlw-app-view-toggle" aria-label="Application preview mode">
+                  <Tab
+                    value="mobile"
+                    className={`dlw-app-toggle-btn ${appView === 'mobile' ? 'is-active' : ''}`}
+                  >
+                    <Smartphone size={16} />
+                    <span>Mobile Driver HUD (iOS / Android / AAOS)</span>
+                  </Tab>
+                  <Tab
+                    value="web"
+                    className={`dlw-app-toggle-btn ${appView === 'web' ? 'is-active' : ''}`}
+                  >
+                    <Globe size={16} />
+                    <span>Web Fleet Command Console (drv-cloud)</span>
+                  </Tab>
+                </TabList>
               </div>
-            </div>
 
-            {/* Interactive View Display */}
-            {appView === 'mobile' ? (
-              <div className="dlw-two-col" style={{ alignItems: 'center', marginBottom: 36 }}>
-                {/* Left Column: Phone Frame HUD */}
-                <div>
-                  <PhoneCockpitWidget />
-                </div>
-
-                {/* Right Column: Mobile SDK Capabilities */}
-                <div>
-                  <div className="dlw-arch-body" style={{ marginBottom: 20 }}>
-                    <h3 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 10px' }}>
-                      In-Cabin Driver HUD &amp; Native SDKs
-                    </h3>
-                    <p style={{ color: 'var(--fg2)', lineHeight: 1.6, fontSize: '14px' }}>
-                      DriveLink delivers production-grade native bindings for iOS, Android, and automotive infotainment OS
-                      (Android Automotive / AAOS), enabling fleets and automakers to integrate cooperative intelligence in days.
-                    </p>
+              {/* Interactive View Display */}
+              <TabPanel value="mobile">
+                <div className="dlw-two-col" style={{ alignItems: 'center', marginBottom: 36 }}>
+                  {/* Left Column: Phone Frame HUD */}
+                  <div>
+                    <PhoneCockpitWidget />
                   </div>
 
-                  <div className="dlw-market-grid" style={{ gridTemplateColumns: '1fr', gap: 14 }}>
-                    <div className="dlw-market-card" style={{ padding: 18 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                        <Smartphone size={20} color="#0F4C81" />
-                        <h4 style={{ margin: 0, fontSize: '1.05rem' }}>React Native &amp; Flutter Modules</h4>
-                      </div>
-                      <p style={{ margin: 0, fontSize: '13px' }}>
-                        Plug-and-play reactive hooks (<code>useDriveLinkMesh</code>) exposing neighbor radar streams,
-                        hazard alerts, and intent vectors with millisecond update intervals.
+                  {/* Right Column: Mobile SDK Capabilities */}
+                  <div>
+                    <div className="dlw-arch-body" style={{ marginBottom: 20 }}>
+                      <h3 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 10px' }}>
+                        In-Cabin Driver HUD &amp; Native SDKs
+                      </h3>
+                      <p style={{ color: 'var(--fg2)', lineHeight: 1.6, fontSize: '14px' }}>
+                        DriveLink delivers production-grade native bindings for iOS, Android, and automotive infotainment OS
+                        (Android Automotive / AAOS), enabling fleets and automakers to integrate cooperative intelligence in days.
                       </p>
                     </div>
 
-                    <div className="dlw-market-card" style={{ padding: 18 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                        <Wifi size={20} color="#0F4C81" />
-                        <h4 style={{ margin: 0, fontSize: '1.05rem' }}>BLE &amp; Wi-Fi Direct Hardware Bridge</h4>
+                    <div className="dlw-market-grid" style={{ gridTemplateColumns: '1fr', gap: 14 }}>
+                      <div className="dlw-market-card" style={{ padding: 18 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                          <Smartphone size={20} color="#0F4C81" />
+                          <h4 style={{ margin: 0, fontSize: '1.05rem' }}>React Native &amp; Flutter Modules</h4>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '13px' }}>
+                          Plug-and-play reactive hooks (<code>useDriveLinkMesh</code>) exposing neighbor radar streams,
+                          hazard alerts, and intent vectors with millisecond update intervals.
+                        </p>
                       </div>
-                      <p style={{ margin: 0, fontSize: '13px' }}>
-                        Ultra-low latency hardware bridge connecting driver smartphones directly to the on-vehicle OBD-II
-                        hardware transceiver without proprietary cables or pairing delays.
-                      </p>
-                    </div>
 
-                    <div className="dlw-market-card" style={{ padding: 18 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                        <Zap size={20} color="#0F4C81" />
-                        <h4 style={{ margin: 0, fontSize: '1.05rem' }}>Directional Spatial Audio &amp; Haptic Cues</h4>
+                      <div className="dlw-market-card" style={{ padding: 18 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                          <Wifi size={20} color="#0F4C81" />
+                          <h4 style={{ margin: 0, fontSize: '1.05rem' }}>BLE &amp; Wi-Fi Direct Hardware Bridge</h4>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '13px' }}>
+                          Ultra-low latency hardware bridge connecting driver smartphones directly to the on-vehicle OBD-II
+                          hardware transceiver without proprietary cables or pairing delays.
+                        </p>
                       </div>
-                      <p style={{ margin: 0, fontSize: '13px' }}>
-                        Pre-integrated triggers for driver seat motors and stereos that vibrate or chime left/right
-                        when an occluded vehicle initiates a blindspot merge.
-                      </p>
+
+                      <div className="dlw-market-card" style={{ padding: 18 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                          <Zap size={20} color="#0F4C81" />
+                          <h4 style={{ margin: 0, fontSize: '1.05rem' }}>Directional Spatial Audio &amp; Haptic Cues</h4>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '13px' }}>
+                          Pre-integrated triggers for driver seat motors and stereos that vibrate or chime left/right
+                          when an occluded vehicle initiates a blindspot merge.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div style={{ marginBottom: 36 }}>
-                <FleetConsoleWidget />
-              </div>
-            )}
+              </TabPanel>
+
+              <TabPanel value="web">
+                <div style={{ marginBottom: 36 }}>
+                  <FleetConsoleWidget />
+                </div>
+              </TabPanel>
+            </Tabs>
 
             {/* Unified 4 Ecosystem Feature Cards (Mobile + Web Cloud) */}
             <div className="dlw-market-grid" style={{ marginTop: 24 }}>
@@ -939,6 +930,8 @@ export function PageEcosystem({ setPage }: PageEcosystemProps) {
           </div>
         </section>
       )}
+      </TabPanel>
+      </Tabs>
 
       {/* ── 06 ARCHITECTURAL COMPARISON MATRIX ── */}
       <section className="dlw-section">

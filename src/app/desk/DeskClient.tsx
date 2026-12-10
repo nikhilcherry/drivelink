@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { Tab, TabList, TabPanel, Tabs } from '../../components/ui/Tabs';
 import { DESK_ENDPOINT } from '../../lib/supabase';
 import './desk.css';
 
@@ -95,6 +96,7 @@ export function DeskClient() {
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const [showPw, setShowPw] = useState(false);
+  const pwPanelId = useId();
 
   const enter = useCallback((t: string, list: Application[]) => {
     writeToken(t);
@@ -227,10 +229,17 @@ export function DeskClient() {
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search applications"
         />
-        <button className="dlk-btn dlk-btn-ghost dlk-btn-sm" onClick={() => setShowPw((v) => !v)}>
+        <button
+          type="button"
+          className="dlk-btn dlk-btn-ghost dlk-btn-sm"
+          aria-expanded={showPw}
+          aria-controls={pwPanelId}
+          onClick={() => setShowPw((v) => !v)}
+        >
           {showPw ? 'Close' : 'Password'}
         </button>
         <button
+          type="button"
           className="dlk-btn dlk-btn-ghost dlk-btn-sm"
           onClick={async () => {
             try { await api('logout'); } catch { /* leaving anyway */ }
@@ -241,63 +250,65 @@ export function DeskClient() {
         </button>
       </header>
 
-      {showPw && <ChangePassword api={api} onDone={(t) => { writeToken(t); setToken(t); setShowPw(false); }} />}
+      {showPw && (
+        <ChangePassword
+          id={pwPanelId}
+          api={api}
+          onDone={(t) => { writeToken(t); setToken(t); setShowPw(false); }}
+        />
+      )}
 
-      <div className="dlk-tabs" role="tablist" aria-label="Filter by status">
-        {(['all', ...STATUSES] as const).map((s) => (
-          <button
-            key={s}
-            role="tab"
-            aria-selected={filter === s}
-            className="dlk-tab"
-            onClick={() => setFilter(s)}
-          >
-            {s === 'all' ? 'All' : STATUS_LABEL[s]}
-            <span className="dlk-tab-n">{counts[s] ?? 0}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="dlk-body">
-        <div className="dlk-list">
-          {visible.length === 0 && (
-            <p className="dlk-empty">
-              {apps.length === 0 ? 'No applications yet.' : 'Nothing matches that filter.'}
-            </p>
-          )}
-          {visible.map((a) => (
-            <button
-              key={a.id}
-              className="dlk-row"
-              aria-current={a.id === selectedId}
-              onClick={() => setSelectedId(a.id === selectedId ? null : a.id)}
-            >
-              <span className="dlk-row-top">
-                <span className={`dlk-pill dlk-pill-${a.status}`}>{STATUS_LABEL[a.status]}</span>
-                <span className="dlk-row-name">{a.full_name}</span>
-              </span>
-              <span className="dlk-row-mail">{a.email}</span>
-              <span className="dlk-row-meta">
-                <span>{fmtDate(a.created_at)}</span>
-                <span>·</span>
-                <span>{a.focus_areas.map((f) => FOCUS_LABEL[f] ?? f).join(', ') || '—'}</span>
-              </span>
-            </button>
+      <Tabs value={filter} onValueChange={setFilter} sharedPanel>
+        <TabList className="dlk-tabs" aria-label="Filter by status">
+          {(['all', ...STATUSES] as const).map((s) => (
+            <Tab key={s} value={s} className="dlk-tab">
+              {s === 'all' ? 'All' : STATUS_LABEL[s]}
+              <span className="dlk-tab-n">{counts[s] ?? 0}</span>
+            </Tab>
           ))}
-        </div>
+        </TabList>
 
-        {selected ? (
-          <Detail
-            key={selected.id}
-            app={selected}
-            api={api}
-            onPatch={patchLocal}
-            onDelete={dropLocal}
-          />
-        ) : (
-          <p className="dlk-empty">Pick someone on the left to see everything they sent.</p>
-        )}
-      </div>
+        <div className="dlk-body">
+          <TabPanel className="dlk-list">
+            {visible.length === 0 && (
+              <p className="dlk-empty">
+                {apps.length === 0 ? 'No applications yet.' : 'Nothing matches that filter.'}
+              </p>
+            )}
+            {visible.map((a) => (
+              <button
+                key={a.id}
+                className="dlk-row"
+                aria-current={a.id === selectedId}
+                onClick={() => setSelectedId(a.id === selectedId ? null : a.id)}
+              >
+                <span className="dlk-row-top">
+                  <span className={`dlk-pill dlk-pill-${a.status}`}>{STATUS_LABEL[a.status]}</span>
+                  <span className="dlk-row-name">{a.full_name}</span>
+                </span>
+                <span className="dlk-row-mail">{a.email}</span>
+                <span className="dlk-row-meta">
+                  <span>{fmtDate(a.created_at)}</span>
+                  <span>·</span>
+                  <span>{a.focus_areas.map((f) => FOCUS_LABEL[f] ?? f).join(', ') || '—'}</span>
+                </span>
+              </button>
+            ))}
+          </TabPanel>
+
+          {selected ? (
+            <Detail
+              key={selected.id}
+              app={selected}
+              api={api}
+              onPatch={patchLocal}
+              onDelete={dropLocal}
+            />
+          ) : (
+            <p className="dlk-empty">Pick someone on the left to see everything they sent.</p>
+          )}
+        </div>
+      </Tabs>
     </div>
   );
 }
@@ -594,9 +605,11 @@ function Field({ k, url, children }: { k: string; url?: string | null; children?
 /* ----------------------------------------------------------- password change */
 
 function ChangePassword({
+  id,
   api,
   onDone,
 }: {
+  id: string;
   api: (action: string, payload?: Record<string, unknown>) => Promise<Record<string, unknown>>;
   onDone: (token: string) => void;
 }) {
@@ -606,7 +619,7 @@ function ChangePassword({
   const [error, setError] = useState('');
 
   return (
-    <div style={{ padding: '16px 22px 0' }}>
+    <div id={id} style={{ padding: '16px 22px 0' }}>
       <form
         className="dlk-gate-card"
         style={{ maxWidth: 420, padding: 20 }}
