@@ -20,6 +20,7 @@ import {
   Filter,
 } from 'lucide-react';
 import { InvestorCTA } from '../../sections/InvestorCTA';
+import { LiveMessage } from '../../components/ui/LiveMessage';
 import { type Page } from '../../lib/nav';
 
 interface PageEcosystemProps {
@@ -159,14 +160,21 @@ function V2VFrameInspector() {
    2. ISOLATED V2I SMART INTERSECTION SIMULATOR
    Zero global timer lag — local state toggle with instant response
    ─────────────────────────────────────────────────────────── */
-function V2ISimulatorWidget() {
+export function V2ISimulatorWidget() {
   const [emergencyActive, setEmergencyActive] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
+
+  const announcement = hasInteracted
+    ? emergencyActive
+      ? 'Signal phase updated: Emergency green preemption active. Glide speed advisory: Part to sides. 18 synchronized vehicles cleared.'
+      : 'Signal phase updated: Green in 3.8s, Phase 02. Glide speed advisory: 44 km/h. 18 synchronized nodes.'
+    : '';
 
   return (
     <div className="dlw-v2i-sim-widget">
       <div className="dlw-v2i-sim-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="dlw-live-pulse" />
+          <span className="dlw-live-pulse" aria-hidden="true" />
           <span className="dlw-mono" style={{ fontSize: 12, fontWeight: 600 }}>RSU-BLR-INTERSECTION-09</span>
         </div>
         <span className="dlw-mono" style={{ fontSize: 11, color: '#38bdf8' }}>5.9 GHz DSRC / C-V2X</span>
@@ -175,7 +183,7 @@ function V2ISimulatorWidget() {
       <div className="dlw-v2i-sim-body">
         <div className="dlw-v2i-signal-card">
           <div className="light-indicator">
-            <span className={`bulb ${emergencyActive ? 'green' : 'amber'}`} />
+            <span className={`bulb ${emergencyActive ? 'green' : 'amber'}`} aria-hidden="true" />
           </div>
           <div>
             <div className="dlw-mono" style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)' }}>
@@ -186,6 +194,10 @@ function V2ISimulatorWidget() {
             </div>
           </div>
         </div>
+
+        <LiveMessage variant="status" visuallyHidden>
+          {announcement}
+        </LiveMessage>
 
         <div className="dlw-v2i-stat-grid">
           <div className="v2i-stat">
@@ -205,11 +217,15 @@ function V2ISimulatorWidget() {
         <div className="dlw-v2i-action-bar">
           <button
             type="button"
+            aria-pressed={emergencyActive}
             className={`dlw-btn ${emergencyActive ? 'dlw-btn-primary' : 'dlw-btn-ghost'}`}
             style={{ fontSize: 13, padding: '10px 18px', width: '100%', borderColor: 'rgba(255,255,255,0.2)', color: '#fff' }}
-            onClick={() => setEmergencyActive(!emergencyActive)}
+            onClick={() => {
+              setHasInteracted(true);
+              setEmergencyActive((prev) => !prev);
+            }}
           >
-            <Siren size={16} />
+            <Siren size={16} aria-hidden="true" />
             {emergencyActive ? 'Reset to Standard Signal Phase' : 'Simulate Emergency Vehicle Preemption'}
           </button>
         </div>

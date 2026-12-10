@@ -13,6 +13,7 @@ import {
   type FocusArea,
 } from '../../lib/supabase';
 import { LINK_FIELDS, parseLink, validateName, validateNote, validatePhone, validateWhyJoin } from '../../lib/applicantValidation';
+import { LiveMessage } from '../ui/LiveMessage';
 
 const FOCUS_AREAS: { id: FocusArea; label: string; sub: string }[] = [
   { id: 'appdev', label: 'App Development', sub: 'Driver-facing mobile app, on-vehicle clients' },
@@ -41,6 +42,7 @@ export function ApplicationForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<Status>('idle');
   const [submitError, setSubmitError] = useState('');
+  const [resumeAnnouncementKey, setResumeAnnouncementKey] = useState(0);
 
   const formRef = useRef<HTMLFormElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
@@ -59,15 +61,18 @@ export function ApplicationForm() {
     if (!(ALLOWED_RESUME_EXTENSIONS as readonly string[]).includes(ext)) {
       setFile(null);
       setErrors((prev) => ({ ...prev, resume: `That's a .${ext || '?'} file — use PDF, DOC, or DOCX.` }));
+      setResumeAnnouncementKey((k) => k + 1);
       return;
     }
     if (next.size > MAX_RESUME_BYTES) {
       setFile(null);
       setErrors((prev) => ({ ...prev, resume: `That file is ${formatSize(next.size)} — the limit is ${MAX_MB} MB.` }));
+      setResumeAnnouncementKey((k) => k + 1);
       return;
     }
     setFile(next);
     setErrors((prev) => ({ ...prev, resume: undefined }));
+    setResumeAnnouncementKey((k) => k + 1);
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -289,26 +294,39 @@ export function ApplicationForm() {
             onChange={(e) => acceptFile(e.target.files?.[0] ?? null)}
             aria-label="Resume"
             aria-invalid={err('resume') ? true : undefined}
-            aria-describedby={err('resume') ? 'resume-error' : 'resume-hint'}
+            aria-describedby={err('resume') ? 'resume-error' : file ? 'resume-file resume-hint' : 'resume-hint'}
           />
           {file ? (
             <>
-              <span className="dlw-dropzone-file"><FileText size={16} /> {file.name}</span>
-              <span className="dlw-dropzone-sub">{formatSize(file.size)} · click to replace</span>
+              <span className="dlw-dropzone-file" id="resume-file"><FileText size={16} aria-hidden="true" /> {file.name}</span>
+              <span className="dlw-dropzone-sub" id="resume-hint">{formatSize(file.size)} · click to replace</span>
             </>
           ) : (
             <>
-              <Upload size={20} color="#0f4c81" />
+              <Upload size={20} color="#0f4c81" aria-hidden="true" />
               <span className="dlw-dropzone-title">Drop your resume here, or click to browse</span>
               <span className="dlw-dropzone-sub" id="resume-hint">PDF, DOC, or DOCX · up to {MAX_MB} MB</span>
             </>
           )}
         </div>
-        {err('resume') && (
-          <span className="dlw-field-error" id="resume-error" style={{ marginTop: 8, display: 'block' }}>
-            {err('resume')}
-          </span>
-        )}
+        <LiveMessage
+          as="span"
+          id="resume-error"
+          variant="alert"
+          className="dlw-field-error"
+          style={{ marginTop: 8, display: 'block' }}
+          announcementKey={resumeAnnouncementKey}
+        >
+          {err('resume')}
+        </LiveMessage>
+        <LiveMessage
+          as="span"
+          variant="status"
+          visuallyHidden
+          announcementKey={resumeAnnouncementKey}
+        >
+          {file ? `Resume attached: ${file.name} (${formatSize(file.size)}).` : ''}
+        </LiveMessage>
       </fieldset>
 
       {/* ── Domain & focus ────────────────────────────────── */}
@@ -400,7 +418,9 @@ export function ApplicationForm() {
             Heads up — submissions aren&apos;t wired up in this environment yet.
           </p>
         )}
-        {submitError && <p className="dlw-form-status err" role="alert">{submitError}</p>}
+        <LiveMessage as="p" variant="alert" className="dlw-form-status err">
+          {submitError}
+        </LiveMessage>
         <p className="dlw-form-consent">
           We store what you send here only to evaluate your application. Your resume is kept private —
           it is never published or shared outside the team.
@@ -409,9 +429,9 @@ export function ApplicationForm() {
           <button className="dlw-btn dlw-btn-primary" type="submit" disabled={busy} aria-busy={busy}>
             {status === 'uploading' ? 'Uploading resume…' : status === 'submitting' ? 'Submitting…' : 'Submit application'}
           </button>
-          <span className="dlw-sr-only" role="status">
+          <LiveMessage as="span" variant="status" visuallyHidden>
             {status === 'uploading' ? 'Uploading your resume.' : status === 'submitting' ? 'Submitting your application.' : ''}
-          </span>
+          </LiveMessage>
         </div>
       </div>
     </form>

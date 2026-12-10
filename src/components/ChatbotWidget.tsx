@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Sparkles, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { LogoMark } from './ui/Logo';
+import { LiveMessage } from './ui/LiveMessage';
 import { formatMessageHtml } from '../lib/chatFormat';
 
 interface Message {
@@ -352,15 +353,19 @@ export default function ChatbotWidget() {
                   <div className="text-[9px] font-mono text-zinc-400 uppercase px-1">LYRA</div>
                   <div className="px-3.5 py-2.5 rounded-2xl text-xs bg-white border border-zinc-200/80 rounded-tl-none flex items-center gap-2">
                     <span className="flex gap-1.5 py-0.5">
-                      <span className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <span className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <span className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      <span aria-hidden="true" className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span aria-hidden="true" className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span aria-hidden="true" className="w-1.5 h-1.5 bg-[#0f4c81] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                     </span>
                   </div>
                 </div>
               )}
               <div ref={messagesEndRef} />
             </div>
+
+            <LiveMessage variant="status" visuallyHidden>
+              {isLoading ? 'Lyra is replying…' : ''}
+            </LiveMessage>
 
             {/* Quick Prompt Suggestion Chips */}
             <div className="relative z-10 px-4 py-2 border-t border-zinc-100 bg-white/80 overflow-x-auto flex gap-1.5 no-scrollbar">
