@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { Reveal, RevealGroup, RevealItem } from '../../components/anim/Reveal';
 import { CountUp } from '../../components/anim/CountUp';
+import { ScrollableRegion } from '../../components/ui/ScrollableRegion';
 import { RepoShowcase, type RepoStatsMap } from '../../sections/RepoShowcase';
 import { InvestorCTA } from '../../sections/InvestorCTA';
 
@@ -162,21 +163,31 @@ export function PageDocs({ setPage, repoStats }: Props) {
               </div>
             </Reveal>
 
-            <Reveal direction="left" className="dlw-doc-tablewrap">
-              <div className="dlw-doc-tabletitle"><Database size={14} /> Feature vector · 5 dimensions</div>
-              <table className="dlw-doc-table">
-                <thead><tr><th>Feature</th><th>Type</th><th>Range</th><th>Meaning</th></tr></thead>
-                <tbody>
-                  {features.map((f) => (
-                    <tr key={f.name}>
-                      <td><code>{f.name}</code></td>
-                      <td>{f.type}</td>
-                      <td>{f.range}</td>
-                      <td>{f.desc}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <Reveal direction="left">
+              <ScrollableRegion
+                className="dlw-doc-tablewrap"
+                aria-label="Feature vector 5 dimensions table"
+                hint="Scroll table horizontally with arrow keys"
+                header={
+                  <div className="dlw-doc-tabletitle">
+                    <Database size={14} aria-hidden="true" /> Feature vector · 5 dimensions
+                  </div>
+                }
+              >
+                <table className="dlw-doc-table">
+                  <thead><tr><th>Feature</th><th>Type</th><th>Range</th><th>Meaning</th></tr></thead>
+                  <tbody>
+                    {features.map((f) => (
+                      <tr key={f.name}>
+                        <td><code>{f.name}</code></td>
+                        <td>{f.type}</td>
+                        <td>{f.range}</td>
+                        <td>{f.desc}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollableRegion>
             </Reveal>
           </div>
         </div>
@@ -242,9 +253,20 @@ export function PageDocs({ setPage, repoStats }: Props) {
               </p>
             </Reveal>
 
-            <Reveal direction="left" className="dlw-doc-codewrap">
-              <div className="dlw-doc-codehead"><span>ws://:8765 · DriveLink wire protocol</span><span className="dim">JSON</span></div>
-              <pre className="dlw-doc-code"><code>{`// request — car asks the mesh/brain for a decision
+            <Reveal direction="left">
+              <ScrollableRegion
+                className="dlw-doc-codewrap"
+                tone="dark"
+                aria-label="DriveLink wire protocol JSON example"
+                hint="Scroll code horizontally with arrow keys"
+                header={
+                  <div className="dlw-doc-codehead">
+                    <span>ws://:8765 · DriveLink wire protocol</span>
+                    <span className="dim">JSON</span>
+                  </div>
+                }
+              >
+                <pre className="dlw-doc-code"><code>{`// request — car asks the mesh/brain for a decision
 {
   "type": "predict_v2v",
   "car_state": {
@@ -265,6 +287,7 @@ export function PageDocs({ setPage, repoStats }: Props) {
     "confidence": 0.93
   }
 }`}</code></pre>
+              </ScrollableRegion>
             </Reveal>
           </div>
         </div>
@@ -310,20 +333,26 @@ export function PageDocs({ setPage, repoStats }: Props) {
           <DocHead eyebrow="06 · Models" title="The decision models" Icon={Brain}
             sub="All three are RandomForest classifiers taking the same 5 features and outputting a binary act / don't-act decision plus a calibrated confidence." />
 
-          <Reveal className="dlw-doc-tablewrap" direction="up">
-            <table className="dlw-doc-table">
-              <thead><tr><th>Model</th><th>Artifact</th><th>Decision</th><th>Trained on</th></tr></thead>
-              <tbody>
-                {models.map((m) => (
-                  <tr key={m.name}>
-                    <td><b>{m.name}</b></td>
-                    <td><code>{m.file}</code></td>
-                    <td>{m.out}</td>
-                    <td>{m.train}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <Reveal direction="up">
+            <ScrollableRegion
+              className="dlw-doc-tablewrap"
+              aria-label="Decision models table"
+              hint="Scroll table horizontally with arrow keys"
+            >
+              <table className="dlw-doc-table">
+                <thead><tr><th>Model</th><th>Artifact</th><th>Decision</th><th>Trained on</th></tr></thead>
+                <tbody>
+                  {models.map((m) => (
+                    <tr key={m.name}>
+                      <td><b>{m.name}</b></td>
+                      <td><code>{m.file}</code></td>
+                      <td>{m.out}</td>
+                      <td>{m.train}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollableRegion>
           </Reveal>
 
           <RevealGroup className="dlw-doc-cards3">

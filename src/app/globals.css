@@ -1857,6 +1857,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-doc-cardic { width: 46px; height: 46px; border-radius: 12px; background: rgba(15,76,129,0.08); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
 
 .dlw-doc-split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.dlw-doc-split > * { min-width: 0; }
 .dlw-doc-prose p { font-size: 15.5px; color: var(--fg2); line-height: 1.7; margin: 0 0 16px; }
 .dlw-doc-prose em { color: var(--fg1); font-style: italic; }
 .dlw-doc-prose code { font-family: var(--mono); font-size: 13px; background: rgba(15,76,129,0.08); color: var(--drive-blue); padding: 1px 6px; border-radius: 6px; }
@@ -1873,10 +1874,78 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
 .dlw-doc-callout svg { flex-shrink: 0; color: var(--drive-blue); margin-top: 2px; }
 .dlw-doc-callout code { font-family: var(--mono); font-size: 12px; color: var(--drive-blue); }
 
-/* auto, not hidden: these tables are wider than a phone, and `hidden` cut the
-   last column off with no way to reach it. Non-visible overflow still clips to
-   the border radius. */
-.dlw-doc-tablewrap { border-radius: var(--card-radius); overflow: auto; border: var(--card-border); background: var(--card-bg); box-shadow: var(--card-shadow); }
+/* ScrollableRegion handles horizontal overflow on its focusable inner viewport,
+   while the outer card clips rounded corners and displays the focus ring. */
+.dlw-scroll-region {
+  position: relative;
+}
+.dlw-scroll-region-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 16px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #0c4a6e;
+  background: #f0f9ff;
+  border-bottom: 1px solid #e0f2fe;
+}
+.dlw-scroll-region-hint-arrow {
+  color: #0369a1;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.dlw-scroll-region[data-tone="dark"] .dlw-scroll-region-hint {
+  color: #bae6fd;
+  background: #0f1b2d;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+}
+.dlw-scroll-region[data-tone="dark"] .dlw-scroll-region-hint-arrow {
+  color: #7dd3fc;
+}
+.dlw-scroll-region-body {
+  position: relative;
+}
+.dlw-scroll-region-viewport {
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+}
+.dlw-scroll-region-viewport:focus-visible {
+  outline: 2px solid var(--drive-blue-400);
+  outline-offset: 3px;
+}
+@supports selector(:has(*)) {
+  .dlw-scroll-region:has(.dlw-scroll-region-viewport:focus-visible) {
+    outline: 2px solid var(--drive-blue-400);
+    outline-offset: 3px;
+  }
+  .dlw-scroll-region-viewport:focus-visible {
+    outline: none;
+  }
+}
+.dlw-scroll-region-fade {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.72) 45%, transparent);
+}
+.dlw-scroll-region[data-tone="dark"] .dlw-scroll-region-fade {
+  background: linear-gradient(to left, #0a0f17, rgba(10, 15, 23, 0.78) 45%, transparent);
+}
+.dlw-scroll-region-viewport .dlw-doc-code {
+  overflow-x: visible;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Outer card clips to border-radius; inner ScrollableRegion viewport handles horizontal scroll. */
+.dlw-doc-tablewrap { border-radius: var(--card-radius); overflow: hidden; border: var(--card-border); background: var(--card-bg); box-shadow: var(--card-shadow); }
 .dlw-doc-table { min-width: 460px; }
 .dlw-doc-tabletitle { display: flex; align-items: center; gap: 8px; padding: 12px 16px; font-family: var(--mono); font-size: var(--label-size); text-transform: uppercase; letter-spacing: var(--label-tracking); color: var(--fg3); border-bottom: 1px solid rgba(15,76,129,0.10); background: rgba(15,76,129,0.03); }
 .dlw-doc-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -2300,6 +2369,10 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   .dlw-eco-arch-grid { grid-template-columns: 1fr; }
 }
 .dlw-eco-arch-card {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  appearance: none;
   padding: 24px 20px;
   border-radius: var(--card-radius);
   background: var(--card-bg);
@@ -2324,18 +2397,24 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   opacity: 0;
   transition: opacity 0.3s ease;
 }
-.dlw-eco-arch-card:hover {
+.dlw-eco-arch-card:hover,
+.dlw-eco-arch-card:focus-visible {
   transform: translateY(-4px);
   border-color: rgba(15, 76, 129, 0.3);
   box-shadow: inset 0 1px 0 #fff, 0 20px 38px -10px rgba(15, 76, 129, 0.14);
 }
-.dlw-eco-arch-card:hover::before {
+.dlw-eco-arch-card:focus-visible {
+  border-radius: var(--card-radius);
+}
+.dlw-eco-arch-card:hover::before,
+.dlw-eco-arch-card:focus-visible::before {
   opacity: 1;
 }
 .dlw-eco-arch-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  width: 100%;
   margin-bottom: 12px;
 }
 .dlw-eco-arch-layer {
@@ -2363,14 +2442,18 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   align-self: flex-start;
   margin-bottom: 0;
 }
-.dlw-eco-arch-card h4 {
+.dlw-eco-arch-card h4,
+.dlw-eco-arch-card .dlw-eco-arch-title {
+  display: block;
   font-size: 1.18rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0 0 6px;
   color: var(--fg1);
 }
-.dlw-eco-arch-card p {
+.dlw-eco-arch-card p,
+.dlw-eco-arch-card .dlw-eco-arch-desc {
+  display: block;
   font-size: 13px;
   color: var(--fg2);
   line-height: 1.55;
@@ -2385,7 +2468,8 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   font-weight: 600;
   transition: transform 0.2s ease;
 }
-.dlw-eco-arch-card:hover .arrow {
+.dlw-eco-arch-card:hover .arrow,
+.dlw-eco-arch-card:focus-visible .arrow {
   transform: translateX(4px);
 }
 
@@ -2950,7 +3034,7 @@ h1, h2, h3, h4 { margin: 0; color: var(--fg1); font-weight: 700; }
   max-width: 1020px;
   margin: 0 auto;
   border-radius: 18px;
-  overflow-x: auto;
+  overflow: hidden;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.8) 100%);
   backdrop-filter: blur(20px);
   border: 1px solid rgba(15, 76, 129, 0.14);
