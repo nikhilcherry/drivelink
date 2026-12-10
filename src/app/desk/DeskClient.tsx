@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DESK_ENDPOINT } from '../../lib/supabase';
+import { safeHttpUrl } from '../../lib/safeHttpUrl';
 import './desk.css';
 
 /**
@@ -572,7 +573,7 @@ function Detail({
   );
 }
 
-function Field({ k, url, children }: { k: string; url?: string | null; children?: React.ReactNode }) {
+export function Field({ k, url, children }: { k: string; url?: string | null; children?: React.ReactNode }) {
   if (url !== undefined && !url) {
     return (
       <div className="dlk-field">
@@ -581,11 +582,20 @@ function Field({ k, url, children }: { k: string; url?: string | null; children?
       </div>
     );
   }
+  const safeUrl = url ? safeHttpUrl(url) : null;
   return (
     <div className="dlk-field">
       <span className="dlk-k">{k}</span>
       <span className="dlk-v">
-        {url ? <a href={url} target="_blank" rel="noopener noreferrer">{url.replace(/^https?:\/\//, '')}</a> : children}
+        {url ? (
+          safeUrl ? (
+            <a href={safeUrl} target="_blank" rel="noopener noreferrer">{safeUrl.replace(/^https?:\/\//, '')}</a>
+          ) : (
+            url
+          )
+        ) : (
+          children
+        )}
       </span>
     </div>
   );
