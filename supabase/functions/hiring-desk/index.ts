@@ -16,8 +16,33 @@
  * desk token, not Supabase-authenticated users.
  */
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+interface RuntimeGlobals {
+  Deno?: {
+    env?: { get(key: string): string | undefined };
+    serve?: (handler: (req: Request) => Response | Promise<Response>) => unknown;
+  };
+  EdgeRuntime?: {
+    waitUntil?: (promise: Promise<unknown>) => void;
+  };
+  process?: {
+    env?: Record<string, string | undefined>;
+  };
+}
+
+const runtime = globalThis as unknown as RuntimeGlobals;
+
+function getEnv(key: string): string {
+  return runtime.Deno?.env?.get(key) ?? runtime.process?.env?.[key] ?? "";
+}
+
+function runInBackground(task: Promise<unknown>): void {
+  const safeTask = task.catch((err) => {
+    console.error("[hiring-desk] background task failed", err);
+  });
+  if (runtime.EdgeRuntime?.waitUntil) {
+    runtime.EdgeRuntime.waitUntil(safeTask);
+  }
+}
 
 const SESSION_HOURS = 12;
 const MIN_PASSWORD = 10;
@@ -49,11 +74,13 @@ function corsHeaders(origin: string | null): Record<string, string> {
 // ---------------------------------------------------------------- db helpers
 
 async function db(path: string, init: RequestInit = {}): Promise<Response> {
-  return await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+  const supabaseUrl = getEnv("SUPABASE_URL");
+  const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
+  return await fetch(`${supabaseUrl}/rest/v1/${path}`, {
     ...init,
     headers: {
-      apikey: SERVICE_KEY,
-      Authorization: `Bearer ${SERVICE_KEY}`,
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
       "Content-Type": "application/json",
       ...(init.headers as Record<string, string> | undefined),
     },
@@ -136,24 +163,25 @@ async function readAuth(): Promise<DeskAuth> {
   return rows[0];
 }
 
-/** Resolves the bearer token to a live session, or null. Also extends it. */
+/** Validates the bearer token and extends its sliding expiry in one conditional PATCH. */
 async function validSession(token: unknown): Promise<boolean> {
   if (typeof token !== "string" || token.length !== 64) return false;
   const tokenHash = await sha256(token);
-  const rows = await dbJson<{ token_hash: string }[]>(
-    `desk_sessions?token_hash=eq.${tokenHash}&expires_at=gt.${new Date().toISOString()}&select=token_hash`,
-  );
-  if (!rows.length) return false;
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
   // Sliding expiry: an afternoon of reviewing shouldn't log you out mid-note.
-  await db(`desk_sessions?token_hash=eq.${tokenHash}`, {
-    method: "PATCH",
-    headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({
-      last_seen_at: new Date().toISOString(),
-      expires_at: new Date(Date.now() + SESSION_HOURS * 3600_000).toISOString(),
-    }),
-  });
-  return true;
+  const rows = await dbJson<{ token_hash: string }[]>(
+    `desk_sessions?token_hash=eq.${tokenHash}&expires_at=gt.${nowIso}&select=token_hash`,
+    {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        last_seen_at: nowIso,
+        expires_at: new Date(now + SESSION_HOURS * 3600_000).toISOString(),
+      }),
+    },
+  );
+  return rows.length > 0;
 }
 
 async function issueSession(): Promise<{ token: string; expires_at: string }> {
@@ -165,23 +193,26 @@ async function issueSession(): Promise<{ token: string; expires_at: string }> {
     body: JSON.stringify({ token_hash: await sha256(token), expires_at }),
   });
   // Opportunistic sweep — no cron needed for a table this small.
-  await db(`desk_sessions?expires_at=lt.${new Date().toISOString()}`, { method: "DELETE" });
+  runInBackground(
+    db(`desk_sessions?expires_at=lt.${new Date().toISOString()}`, { method: "DELETE" }),
+  );
   return { token, expires_at };
 }
 
 // ------------------------------------------------------------- rate limiting
 
-async function checkLock(ip: string): Promise<number> {
+async function readAttempt(ip: string): Promise<Attempt | undefined> {
   const rows = await dbJson<Attempt[]>(`desk_login_attempts?ip=eq.${encodeURIComponent(ip)}&select=*`);
-  const row = rows[0];
+  return rows[0];
+}
+
+function lockedSeconds(row: Attempt | undefined): number {
   if (!row?.locked_until) return 0;
   const ms = new Date(row.locked_until).getTime() - Date.now();
   return ms > 0 ? Math.ceil(ms / 1000) : 0;
 }
 
-async function recordFail(ip: string): Promise<void> {
-  const rows = await dbJson<Attempt[]>(`desk_login_attempts?ip=eq.${encodeURIComponent(ip)}&select=*`);
-  const row = rows[0];
+async function recordFail(ip: string, row: Attempt | undefined): Promise<void> {
   const now = Date.now();
   // A stale streak shouldn't count against you forever.
   const windowOpen = row && now - new Date(row.first_fail_at).getTime() < LOCK_MINUTES * 60_000;
@@ -210,7 +241,7 @@ const json = (body: unknown, status: number, origin: string | null) =>
     headers: { "Content-Type": "application/json", ...corsHeaders(origin) },
   });
 
-Deno.serve(async (req) => {
+export async function handleRequest(req: Request): Promise<Response> {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(origin) });
   if (req.method !== "POST") return json({ error: "POST only" }, 405, origin);
@@ -259,21 +290,42 @@ Deno.serve(async (req) => {
 
     // ---- login ----
     if (action === "login") {
-      const lockedFor = await checkLock(ip);
+      const [attempt, auth] = await Promise.all([readAttempt(ip), readAuth()]);
+      const lockedFor = lockedSeconds(attempt);
       if (lockedFor > 0) {
         return json({ error: `Too many attempts. Try again in ${Math.ceil(lockedFor / 60)} min.` }, 429, origin);
       }
-      const auth = await readAuth();
       if (!auth.password_hash || !auth.salt) {
         return json({ error: "No password is set yet." }, 409, origin);
       }
       const candidate = await pbkdf2(String(body.password ?? ""), auth.salt, auth.iterations);
       if (!timingSafeEqual(candidate, auth.password_hash)) {
-        await recordFail(ip);
+        await recordFail(ip, attempt);
         return json({ error: "Wrong password." }, 401, origin);
       }
-      await clearFails(ip);
-      return json(await issueSession(), 200, origin);
+      const session = attempt
+        ? (await Promise.all([clearFails(ip), issueSession()]))[1]
+        : await issueSession();
+      return json(session, 200, origin);
+    }
+
+    // ---- logout: validate and revoke in one conditional DELETE ----
+    if (action === "logout") {
+      if (typeof body.token !== "string" || body.token.length !== 64) {
+        return json({ error: "Session expired. Sign in again." }, 401, origin);
+      }
+      const tokenHash = await sha256(body.token);
+      const rows = await dbJson<{ token_hash: string }[]>(
+        `desk_sessions?token_hash=eq.${tokenHash}&expires_at=gt.${new Date().toISOString()}&select=token_hash`,
+        {
+          method: "DELETE",
+          headers: { Prefer: "return=representation" },
+        },
+      );
+      if (!rows.length) {
+        return json({ error: "Session expired. Sign in again." }, 401, origin);
+      }
+      return json({ ok: true }, 200, origin);
     }
 
     // ---- everything past here needs a live session ----
@@ -336,11 +388,13 @@ Deno.serve(async (req) => {
       );
       const path = rows[0]?.resume_path;
       if (!path) return json({ error: "No resume on this application." }, 404, origin);
-      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/resumes/${path}`, {
+      const supabaseUrl = getEnv("SUPABASE_URL");
+      const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
+      const res = await fetch(`${supabaseUrl}/storage/v1/object/sign/resumes/${path}`, {
         method: "POST",
         headers: {
-          apikey: SERVICE_KEY,
-          Authorization: `Bearer ${SERVICE_KEY}`,
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ expiresIn: RESUME_URL_SECONDS }),
@@ -351,7 +405,7 @@ Deno.serve(async (req) => {
       // strangers with a Content-Type of their choosing, and an inline link to
       // stored HTML or SVG is a page the team has been invited to trust.
       const filename = path.split("/").pop() || "resume";
-      const url = `${SUPABASE_URL}/storage/v1${signedURL}` +
+      const url = `${supabaseUrl}/storage/v1${signedURL}` +
         `${signedURL.includes("?") ? "&" : "?"}download=${encodeURIComponent(filename)}`;
       return json({ url }, 200, origin);
     }
@@ -382,11 +436,6 @@ Deno.serve(async (req) => {
       return json(await issueSession(), 200, origin);
     }
 
-    if (action === "logout") {
-      await db(`desk_sessions?token_hash=eq.${await sha256(String(body.token))}`, { method: "DELETE" });
-      return json({ ok: true }, 200, origin);
-    }
-
     return json({ error: "Unknown action." }, 400, origin);
   } catch (err) {
     // Log the detail, return a generic message: the error text can carry table
@@ -394,4 +443,8 @@ Deno.serve(async (req) => {
     console.error("[hiring-desk]", action, err);
     return json({ error: "Something went wrong on our side." }, 500, origin);
   }
-});
+}
+
+if (runtime.Deno?.serve) {
+  runtime.Deno.serve(handleRequest);
+}
